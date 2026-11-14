@@ -111,6 +111,18 @@ def test_fault_mix_must_be_pairs_not_a_dict():
         draw_worker_type(random.Random(0), 0.5, {"lazy": 1.0})
 
 
+@pytest.mark.parametrize(
+    "bad_mix",
+    [
+        (["lazy", 0.5], ["no_show", 0.5]),  # lists, as json.load gives them
+        (("lazy", 0.5, 1), ("no_show", 0.5)),  # a pair with three items
+    ],
+)
+def test_fault_mix_items_must_be_two_item_tuples(bad_mix):
+    with pytest.raises(TypeError):
+        draw_worker_type(random.Random(0), 0.5, bad_mix)
+
+
 def test_shares_outside_zero_to_one_are_refused():
     with pytest.raises(ValueError):
         draw_worker_type(random.Random(0), 1.2)

@@ -57,9 +57,10 @@ def _pick(rng: random.Random, items):
 def multiply(rng):
     a, b = _int(rng, 1000, 9999), _int(rng, 100, 999)
     answer = str(a * b)
-    # One digit after the first is off by one, like a slipped carry. The first digit and
-    # the length stay, so the wrong product has the right size.
-    position = _int(rng, 1, len(answer) - 1)
+    # One digit is off by one, like a slipped carry. Never the first digit, so the wrong
+    # product keeps the right size, and never the last, because the last digit follows
+    # from the factors' last digits alone and a judge could reject it without multiplying.
+    position = _int(rng, 1, len(answer) - 2)
     digit = (int(answer[position]) + _pick(rng, (1, -1))) % 10
     wrong = answer[:position] + str(digit) + answer[position + 1:]
     return f"What is {a} times {b}? Reply with the number only.", answer, wrong
