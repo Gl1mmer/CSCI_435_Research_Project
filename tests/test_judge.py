@@ -214,7 +214,6 @@ SCRIPT = [sys.executable, str(ROOT / "scripts" / "calibrate_judge.py")]
 
 def test_the_script_writes_a_stub_rates_file_and_no_cache(tmp_path):
     cache = ROOT / "data" / "judge_cache.jsonl"
-    before = cache.stat().st_size if cache.exists() else None
     out = tmp_path / "rates.json"
     subprocess.run([*SCRIPT, "--stub", "--out", str(out)], check=True, capture_output=True)
     record = json.loads(out.read_text(encoding="utf-8"))
@@ -222,7 +221,9 @@ def test_the_script_writes_a_stub_rates_file_and_no_cache(tmp_path):
     assert record["model_digest"] is None
     assert record["n"] == 150 and record["frr"] == 0.0 and record["far_mixed"] == 0.0
     assert record["counts"]["junk"] == {"pass": 0, "fail": 150, "unparsed": 0}
-    assert (cache.stat().st_size if cache.exists() else None) == before
+    # Every line the stub wrote would say "model": "stub". A size check would fail
+    # whenever a real calibration run is appending to the cache at the same time.
+    assert not cache.exists() or '"model": "stub"' not in cache.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("n", ["0", "-1"])
