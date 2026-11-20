@@ -5,3 +5,5 @@
 # Soldeer rewrites foundry.toml with LF endings. Keeping it LF in every checkout stops
 # git on Windows from showing the file as modified after `forge soldeer install`.
 contracts/foundry.toml text eol=lf
+
+*.jsonl text eol=lf
