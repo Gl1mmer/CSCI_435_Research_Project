@@ -1,0 +1,151 @@
+{
+  "model": "qwen2.5:7b",
+  "model_digest": "845dbda0ea48",
+  "server": "localhost:11434",
+  "stub": false,
+  "date": "2026-11-28",
+  "prompt_sha256": "d32031daba837c56cb724702e7c7dc5a6c2f2b7de7006156c63104742a0e3aba",
+  "tasks_sha256": "ee0ac5b2c5e64733b35b0e417f63d7e24192fe4aa700050af45911d69ae3158b",
+  "n": 150,
+  "frr": 0.37333333333333335,
+  "far_junk": 0.0,
+  "far_plausible_wrong": 0.58,
+  "far_mixed": 0.28567164179104476,
+  "counts": {
+    "correct": {
+      "pass": 94,
+      "fail": 56,
+      "unparsed": 0
+    },
+    "plausible_wrong": {
+      "pass": 87,
+      "fail": 63,
+      "unparsed": 0
+    },
+    "junk": {
+      "pass": 0,
+      "fail": 150,
+      "unparsed": 0
+    }
+  },
+  "intervals": {
+    "frr": [
+      0.2999983138911522,
+      0.4529941480154272
+    ],
+    "far_junk": [
+      0.0,
+      0.024970244368076586
+    ],
+    "far_plausible_wrong": [
+      0.4999848054310252,
+      0.6560199554700825
+    ],
+    "far_mixed": [
+      0.24061395507241218,
+      0.3446208816740045
+    ]
+  },
+  "weights": {
+    "junk": 0.5074626865671642,
+    "plausible_wrong": 0.4925373134328358
+  },
+  "unparsed": {
+    "correct": 0,
+    "plausible_wrong": 0,
+    "junk": 0
+  },
+  "if_unparsed_pass": {
+    "frr": 0.37333333333333335,
+    "far_junk": 0.0,
+    "far_plausible_wrong": 0.58,
+    "far_mixed": 0.28567164179104476
+  },
+  "by_family": {
+    "multiply": {
+      "correct": {
+        "pass": 25,
+        "fail": 5,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 25,
+        "fail": 5,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "date_add": {
+      "correct": {
+        "pass": 14,
+        "fail": 16,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 16,
+        "fail": 14,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "count_letter": {
+      "correct": {
+        "pass": 30,
+        "fail": 0,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 30,
+        "fail": 0,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "sort": {
+      "correct": {
+        "pass": 22,
+        "fail": 8,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 11,
+        "fail": 19,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "change": {
+      "correct": {
+        "pass": 3,
+        "fail": 27,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 5,
+        "fail": 25,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    }
+  }
+}

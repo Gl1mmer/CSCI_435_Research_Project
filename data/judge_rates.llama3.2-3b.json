@@ -1,0 +1,151 @@
+{
+  "model": "llama3.2:3b",
+  "model_digest": "a80c4f17acd5",
+  "server": "localhost:11434",
+  "stub": false,
+  "date": "2026-11-28",
+  "prompt_sha256": "d32031daba837c56cb724702e7c7dc5a6c2f2b7de7006156c63104742a0e3aba",
+  "tasks_sha256": "ee0ac5b2c5e64733b35b0e417f63d7e24192fe4aa700050af45911d69ae3158b",
+  "n": 150,
+  "frr": 1.0,
+  "far_junk": 0.0,
+  "far_plausible_wrong": 0.0,
+  "far_mixed": 0.0,
+  "counts": {
+    "correct": {
+      "pass": 0,
+      "fail": 150,
+      "unparsed": 0
+    },
+    "plausible_wrong": {
+      "pass": 0,
+      "fail": 150,
+      "unparsed": 0
+    },
+    "junk": {
+      "pass": 0,
+      "fail": 150,
+      "unparsed": 0
+    }
+  },
+  "intervals": {
+    "frr": [
+      0.9750297556319235,
+      1.0
+    ],
+    "far_junk": [
+      0.0,
+      0.024970244368076586
+    ],
+    "far_plausible_wrong": [
+      0.0,
+      0.024970244368076586
+    ],
+    "far_mixed": [
+      0.0,
+      0.032407174861069775
+    ]
+  },
+  "weights": {
+    "junk": 0.5074626865671642,
+    "plausible_wrong": 0.4925373134328358
+  },
+  "unparsed": {
+    "correct": 0,
+    "plausible_wrong": 0,
+    "junk": 0
+  },
+  "if_unparsed_pass": {
+    "frr": 1.0,
+    "far_junk": 0.0,
+    "far_plausible_wrong": 0.0,
+    "far_mixed": 0.0
+  },
+  "by_family": {
+    "multiply": {
+      "correct": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "date_add": {
+      "correct": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "count_letter": {
+      "correct": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "sort": {
+      "correct": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    },
+    "change": {
+      "correct": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "plausible_wrong": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      },
+      "junk": {
+        "pass": 0,
+        "fail": 30,
+        "unparsed": 0
+      }
+    }
+  }
+}
