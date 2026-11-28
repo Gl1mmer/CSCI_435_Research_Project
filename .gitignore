@@ -229,3 +229,6 @@ contracts/broadcast/
 .venv-slither/
 
 data/judge_rates.stub.json
+
+# Pipeline check of scripts/run_experiment.py --experiment smoke, not a result
+results/smoke/
