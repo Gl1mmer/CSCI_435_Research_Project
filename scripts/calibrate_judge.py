@@ -15,8 +15,8 @@ src/agentpay/judge.py.
 """
 
 import argparse
-import hashib
-import jsonl
+import hashlib
+import json
 import os
 import sys
 import urllib.error
