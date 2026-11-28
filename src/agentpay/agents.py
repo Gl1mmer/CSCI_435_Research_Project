@@ -98,6 +98,10 @@ def validate_shares(
             raise ValueError(f"{name} must be between 0 and 1")
     if not isinstance(fault_mix, tuple):
         raise TypeError("fault_mix must be a tuple of (type, share) pairs, like FAULT_MIX")
+    # json.load gives lists, and a list here passes the checks below but makes a Setting
+    # unhashable later; a pair of the wrong length would fail with an unclear message.
+    if not all(isinstance(pair, tuple) and len(pair) == 2 for pair in fault_mix):
+        raise TypeError("each fault_mix item must be a (type, share) tuple")
     kinds = [kind for kind, _ in fault_mix]
     if len(set(kinds)) != len(kinds) or set(kinds) - set(FAULTY_TYPES):
         raise ValueError(f"fault_mix must name each of {FAULTY_TYPES} at most once")

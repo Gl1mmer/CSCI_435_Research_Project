@@ -113,6 +113,8 @@ def test_the_wrong_output_is_one_slip_away_from_the_answer():
         if family == "multiply":
             assert len(wrong) == len(answer) and wrong[0] == answer[0]
             assert sum(x != y for x, y in zip(answer, wrong)) == 1
+            # Nor the last digit, which can be checked without multiplying.
+            assert wrong[-1] == answer[-1]
         elif family == "date_add":
             gap = datetime.date.fromisoformat(wrong) - datetime.date.fromisoformat(answer)
             assert abs(gap.days) == 1
