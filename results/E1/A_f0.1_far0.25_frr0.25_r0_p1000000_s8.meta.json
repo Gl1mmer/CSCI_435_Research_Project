@@ -1,0 +1,73 @@
+{
+  "run_id": "A_f0.1_far0.25_frr0.25_r0_p1000000_s8",
+  "experiment": "E1",
+  "mechanism": "A",
+  "variant": "",
+  "seed": 8,
+  "n_tasks": 200,
+  "faulty_share": 0.1,
+  "far": 0.25,
+  "frr": 0.25,
+  "free_rider_share": 0.0,
+  "fault_mix": [
+    [
+      "lazy",
+      0.34
+    ],
+    [
+      "plausible_wrong",
+      0.33
+    ],
+    [
+      "no_show",
+      0.33
+    ]
+  ],
+  "challenge_reward_usd": 0.0,
+  "challenge_cost_usd": 0.0,
+  "challenge_pays": false,
+  "payment_units": 1000000,
+  "requester_deposit_units": 1000000,
+  "worker_bond_units": 0,
+  "windows_blocks": {
+    "accept": 5,
+    "submit": 5,
+    "review_or_challenge": 5,
+    "arbiter": 5
+  },
+  "verifier_fee_units": 0,
+  "bond_bps": 0,
+  "setup_gas": {
+    "deploy_token": 507896,
+    "deploy_escrow": 911455,
+    "mint": 171177,
+    "approve": 140034
+  },
+  "chain_id": 31337,
+  "tasks_file": "data/tasks.jsonl",
+  "tasks_sha256": "ee0ac5b2c5e64733b35b0e417f63d7e24192fe4aa700050af45911d69ae3158b",
+  "task_row": "task_index % 150",
+  "result_hash": "keccak-256 of the output text, Web3.keccak(text=...)",
+  "csv_sha256": "7cf7862a4444da5064dd5589ac8095ff95d0fe15f9314eb32e0c4cda62ed3e73",
+  "versions": {
+    "forge": "forge Version: 1.9.0",
+    "anvil": "anvil Version: 1.9.0",
+    "solc": "0.8.30+commit.73712a01",
+    "python": "3.13.18",
+    "web3": "8.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2"
+  },
+  "started_utc": "2026-11-29T08:26:35+00:00",
+  "finished_utc": "2026-11-29T08:26:42+00:00",
+  "notes": {
+    "challenge_gas": 78277,
+    "gas_prices_file": "data/gas_prices.json",
+    "gas_prices_sha256": "0641ea3fe26701fea823a5be419c5bf54fcf7966319dde8e85258115685e59ca",
+    "challenge_cost_usd_l1": 0.004962637063706197,
+    "challenge_cost_usd_l2": 0.0009596244860395975,
+    "judge_level": "j25",
+    "price_level": "l2"
+  }
+}
