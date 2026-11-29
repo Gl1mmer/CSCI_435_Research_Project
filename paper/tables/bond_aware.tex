@@ -1,0 +1,12 @@
+% Written by scripts/make_figures.py from results/. Do not edit by hand.
+% Model, no runs: expected reward of one challenge per unit of bond, 2P - 1 from model.bond_aware_reward(), by judge level (rows) and share of faulty workers (columns). Negative: a challenger that weighs its own bond does not challenge.
+\begin{tabular}{lrrrrr}
+\hline
+Judge level & 0.1 & 0.2 & 0.3 & 0.4 & 0.5 \\
+\hline
+FAR = FRR = 0 & $+1.00$ & $+1.00$ & $+1.00$ & $+1.00$ & $+1.00$ \\
+FAR = FRR = 0.10 & $-0.20$ & $+0.20$ & $+0.44$ & $+0.60$ & $+0.72$ \\
+FAR = FRR = 0.25 & $-0.63$ & $-0.33$ & $-0.07$ & $+0.15$ & $+0.34$ \\
+measured LLM judge & $-0.75$ & $-0.51$ & $-0.29$ & $-0.08$ & $+0.12$ \\
+\hline
+\end{tabular}

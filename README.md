@@ -429,7 +429,8 @@ token approval per account. With an exact `approve` before every task, the reque
 python scripts/make_figures.py
 ```
 
-It reads only `results/` and `data/gas_prices.json`, and writes:
+It reads `results/`, `data/gas_prices.json` and, for the median agent payment drawn in
+`fig_gas_sensitivity.pdf`, `paper/numbers.tex`. It writes:
 
 | File | What it shows |
 |------|---------------|
@@ -437,9 +438,13 @@ It reads only `results/` and `data/gas_prices.json`, and writes:
 | `figures/fig_e1_judge_levels.pdf` | E1: wrongful-payment and honest-loss rates at each of the four judge levels |
 | `figures/fig_e2_free_riders.pdf` | E2: honest-loss and wrongful-payment rates against the share of free-riding requesters |
 | `figures/fig_e3_task_value.pdf` | E3: gas cost per task in USD, B's wrongful-payment rate, and gas + fee + value settled the wrong way, against task value at L1 and L2 prices |
+| `figures/fig_gas_sensitivity.pdf` | the task value above which a challenge pays, and above which B beats A, against the gas price; from the measured gas of E3 and the model, no new runs |
+| `figures/fig_architecture.pdf` | diagram of the testbed (no data) |
+| `figures/fig_states.pdf` | diagram of the task life-cycle (no data) |
 | `paper/tables/gas_by_role.tex` | E1: gas per settled task by role, and blocks to finality |
 | `paper/tables/model_vs_measured.tex` | E1: measured rates against the analytic model |
 | `paper/tables/e3_break_even.tex` | E3: the task value above which C or B beats A |
+| `paper/tables/bond_aware.tex` | model only: the expected reward of a challenge for a challenger that weighs its own bond (`model.bond_aware_reward()`), by judge level and faulty share |
 | `paper/results_numbers.tex` | every measured number the paper quotes, as LaTeX macros read by `paper/numbers.tex` (needs E1, E2 and E3, and `model_check.json` from `scripts/check_model.py`) |
 
 The same results always give the same files, byte for byte. Missing experiments are

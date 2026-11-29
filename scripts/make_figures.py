@@ -31,7 +31,7 @@ import pandas as pd
 from agentpay.agents import JudgeRates
 from agentpay.chain import REPO
 from agentpay.metrics import T_975, mean_ci, write_tables
-from agentpay.model import Setting, break_even_value, challenge_threshold, expected
+from agentpay.model import Setting, bond_aware_reward, break_even_value, challenge_threshold, expected
 from agentpay.runner import BOND_BPS, VERIFIER_FEE
 
 RESULTS = REPO / "results"
@@ -310,7 +310,9 @@ def figure_architecture():
     w, h = 2.15, 0.62
     xs = (1.2, 3.75, 6.3, 8.8)
     ax.text(0.1, 3.68, "offline: judge calibration", fontsize=7, color=MUTED, style="italic")
-    ax.text(0.1, 2.08, "online: one run per mechanism, setting and seed", fontsize=7, color=MUTED, style="italic")
+    # Right-aligned: the "error rates" arrow crosses the left half of this gap.
+    ax.text(xs[3] + w / 2, 2.0, "online: one run per mechanism, setting and seed", fontsize=7, color=MUTED,
+            style="italic", ha="right")
     y1 = 3.05
     for x, label in zip(xs, ("task set\n150 tasks, 3 outputs each", "LLM judge\nqwen2.5:7b via Ollama",
                              "reply cache\none line per call", "judge rates\nFAR, FRR")):
@@ -519,6 +521,34 @@ def table_break_even(runs):
     )
 
 
+BOND_AWARE_SHARES = [0.1, 0.2, 0.3, 0.4, 0.5]
+
+
+def bond_aware(summary, judge: str, faulty_share: float) -> float:
+    """What a challenger that weighs its own bond expects from one challenge, per unit of bond.
+
+    model.bond_aware_reward() with a bond of 1: 2P - 1, where P is the chance that work its
+    judge fails is really wrong. Negative: it loses more bonds than it wins, so it stays out.
+    The judge's rates are those the E1 runs of this level used.
+    """
+    r = rows(summary, "A", judge=judge, faulty_share=faulty_share).iloc[0]
+    return bond_aware_reward(1.0, Setting(faulty_share, JudgeRates(r["far"], r["frr"])))
+
+
+def table_bond_aware(summary):
+    """Model only: the bond-aware challenger's expected reward at every judge level and faulty share."""
+    body = [[title] + [f"${bond_aware(summary, judge, f):+.2f}$" for f in BOND_AWARE_SHARES]
+            for judge, title in JUDGE_TITLE.items()]
+    write_table(
+        "bond_aware.tex",
+        ["Judge level"] + [f"{f:g}" for f in BOND_AWARE_SHARES],
+        body,
+        "Model, no runs: expected reward of one challenge per unit of bond, 2P - 1 from "
+        "model.bond_aware_reward(), by judge level (rows) and share of faulty workers (columns). "
+        "Negative: a challenger that weighs its own bond does not challenge.",
+    )
+
+
 # --- Numbers for the paper -----------------------------------------------------------
 
 
@@ -639,6 +669,12 @@ def write_numbers(done: dict):
         # Sensitivity of B to the gas price (fig_gas_sensitivity.pdf).
         "medianCoveredGwei": f"{median_covered_gwei(runs3):.2g}",
         "lTwoOverMedianCovered": f"{PRICES['l2']['gas_price_gwei'] / median_covered_gwei(runs3):.0f}",
+        # The bond-aware challenger at the measured judge level (tables/bond_aware.tex).
+        "bondAwareRewardMeasured": f"{bond_aware(s1, 'measured', 0.2):+.2f}".replace("-", "$-$"),
+        "challengeRightMeasured": tex_pct((bond_aware(s1, "measured", 0.2) + 1) / 2, 0),
+        "bondAwareLastNegativeMeasured": f"{max(f for f in BOND_AWARE_SHARES if bond_aware(s1, 'measured', f) <= 0):g}",
+        "bondAwareSmallestPositive": f"{min(v for j in JUDGE_TITLE for f in BOND_AWARE_SHARES if (v := bond_aware(s1, j, f)) > 0):.2f}",
+        "bondUSD": tex_usd(BOND_BPS / 10_000 * 1.0),
         # Model check.
         "nRunsMatchingModel": tex_int(sum(c["runs"] - c["runs_differing_from_simulate"] for c in checks)),
         "nMeansChecked": tex_int(sum(c["means_checked"] for c in checks)),
@@ -673,6 +709,7 @@ def main():
         figure_judge_levels(summary)
         table_gas(summary)
         table_model(summary)
+        table_bond_aware(summary)
     if "E2" in done:
         figure_e2(done["E2"][1])
     if "E3" in done:
