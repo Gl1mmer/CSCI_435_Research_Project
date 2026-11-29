@@ -6,8 +6,10 @@
 %   * Write a number in the text through its macro (e.g. \nForgeTests), never by hand,
 %     so a changed result changes everywhere at once.
 %   * Each "known" macro names the repository file the value comes from.
-%   * Each "pending" macro prints a red [TBD: ...] until its value exists. Later it can be
-%     written by a script (e.g. scripts/make_figures.py) instead of by hand.
+%   * Each "pending" macro prints a red [TBD: ...] until its value exists.
+%   * Every measured result is defined in results_numbers.tex, which
+%     scripts/make_figures.py writes from results/ and data/; it is read at the end of
+%     this file. Never define those macros here or edit that file by hand.
 %   * LaTeX macro names cannot contain digits, so "1" is spelled "One", "2" "Two", etc.
 
 % ======================================================================
@@ -23,8 +25,6 @@
 \newcommand{\forgeStdVersion}{1.17.0}
 \newcommand{\slitherVersion}{0.11.6}
 \newcommand{\anvilChainId}{31337}
-\newcommand{\pythonVersion}{\TBD{Python version}}
-\newcommand{\webThreePyVersion}{\TBD{web3.py version}}
 
 % --- Contracts (paper/method_notes.md, section 2) ---
 \newcommand{\nContracts}{6}
@@ -42,13 +42,15 @@
 \newcommand{\invariantDepth}{100}       % random calls per run
 \newcommand{\nSlitherResults}{18}       % all informational, all in OpenZeppelin code
 
-% --- Python tests (pytest from the repo root at commit 0609823: 129 passed, 3 skipped).
-%     Run it again before submitting: the count changes when the runner's tests arrive. ---
-\newcommand{\nPyTestsPassed}{129}
-\newcommand{\nPyTestsSkipped}{3}        % the ABI tests, which need Foundry's build output
+% --- Python tests (pytest from the repo root on branch runner at commit 8635bb3, with
+%     Foundry's build output present: 155 passed, 0 skipped). Run it again before
+%     submitting if the code changes. ---
+\newcommand{\nPyTestsPassed}{155}
+\newcommand{\nPyTestsSkipped}{0}        % the tests that need Foundry skip only without its build output
 
 % --- Contract parameters used by the runner (paper/method_notes.md, section 5;
-%     Deploy.s.sol defaults). Re-check against the runner's meta.json before submitting. ---
+%     Deploy.s.sol defaults). Checked against the runs' meta.json files: every run used
+%     these values (src/agentpay/runner.py, docs/RUNNER.md). ---
 \newcommand{\tokenDecimals}{6}
 \newcommand{\windowBlocks}{5}           % accept, submit, review, challenge, arbiter
 \newcommand{\paymentUnits}{1{,}000{,}000}
@@ -112,9 +114,6 @@
 \newcommand{\nJudgeLevels}{4}           % (0,0), (0.1,0.1), (0.25,0.25), measured
 \newcommand{\nSeeds}{10}
 \newcommand{\nTasksPerRun}{200}
-\newcommand{\nRunsEOne}{720}            % 3 x 6 x 4 x 10
-\newcommand{\nTasksEOne}{144{,}000}     % 720 x 200
-\newcommand{\tCrit}{2.262}              % t(0.975, 9), for 10 seeds
 \newcommand{\nSepoliaPlanned}{30}       % tasks per mechanism, if the replication is run
 
 % --- From the literature (sources.md, item 1; Shen et al.) ---
@@ -126,41 +125,21 @@
 % Pending: filled in when the measurements exist
 % ======================================================================
 
-% --- Gas-price snapshot (data/gas_prices.json) ---
-\newcommand{\snapshotDate}{\TBD{snapshot date}}
-\newcommand{\gasPriceLOne}{\TBD{L1 gas price, gwei}}
-\newcommand{\gasPriceLTwo}{\TBD{L2 gas price, gwei}}
-\newcommand{\ethUSD}{\TBD{ETH/USD}}
-
-% --- Gas per settled task, from the runner (results/) ---
-\newcommand{\gasA}{\TBD{gas/task A}}
-\newcommand{\gasC}{\TBD{gas/task C}}
-\newcommand{\gasB}{\TBD{gas/task B, unchallenged}}
-\newcommand{\gasBchallenged}{\TBD{gas/task B, challenged}}
-\newcommand{\setupGas}{\TBD{setup gas per run}}
-\newcommand{\blocksA}{\TBD{blocks to finality A}}
-\newcommand{\blocksC}{\TBD{blocks to finality C}}
-\newcommand{\blocksB}{\TBD{blocks to finality B}}
-
-% --- E1, E2, E3 headline results ---
-\newcommand{\resultEOne}{\TBD{E1 headline}}
-\newcommand{\resultETwo}{\TBD{E2 headline}}
-\newcommand{\breakEvenCLOne}{\TBD{break-even value C, L1}}
-\newcommand{\breakEvenCLTwo}{\TBD{break-even value C, L2}}
-\newcommand{\breakEvenBLOne}{\TBD{break-even value B, L1}}
-\newcommand{\breakEvenBLTwo}{\TBD{break-even value B, L2}}
-\newcommand{\challengePaysAbove}{\TBD{payment above which a challenge pays}}
-
 % --- SQ3, BudgetGuard (only if run) ---
 \newcommand{\guardLossWithout}{\TBD{loss without guard}}
 \newcommand{\guardLossWith}{\TBD{loss with guard}}
-\newcommand{\guardGasOverhead}{\TBD{guard gas overhead}}
+% Measured with contracts/script/gas_one_task.sh (README, "One task through each mechanism"):
+% createTask on escrow A through the guard vs. directly.
+\newcommand{\guardGasOverhead}{+33{,}508 (first task), +16{,}408 (later tasks)}
 
-% --- Model check, replication, run time ---
-\newcommand{\nModelDisagreements}{\TBD{settings outside CI}}
+% --- Replication (only if run) ---
 \newcommand{\nSepoliaTasks}{\TBD{Sepolia tasks run}}
-\newcommand{\runTime}{\TBD{wall time of E1}}
 
 % --- Repository ---
-\newcommand{\repoURL}{\TBD{GitHub URL}}
+\newcommand{\repoURL}{\url{https://github.com/Gl1mmer/CSCI_435_Research_Project}}  % git remote
 \newcommand{\zenodoDOI}{\TBD{Zenodo DOI}}
+
+% ======================================================================
+% Measured results: written by scripts/make_figures.py
+% ======================================================================
+\input{results_numbers}
