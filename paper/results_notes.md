@@ -62,6 +62,14 @@ challenge, so nobody challenges.
   submit, so they are never paid, and that is why the rate is 0.67 and not 1.
 - The lines are flat: no agent reacts to the faulty share.
 - There is no point at share 0: no faulty tasks, so the rate is 0/0.
+- For the caption: at the measured level, the wrongful payments stand for
+  plausible-wrong work being paid.
+  - FAR 0.2857 is `far_mixed`, which blends the judge's 0.000 on junk with its 0.580 on
+    plausible-wrong outputs.
+  - In the calibration every wrong output the judge passed was plausible-wrong: 87 of
+    150. It passed 0 of 150 junk outputs (`data/judge_rates.json`, `counts`).
+  - The runner applies far_mixed to lazy and plausible-wrong workers alike, so only the
+    total over all faulty work is right in expectation. The split by type is not.
 
 **(b) Wrongful payments per 100 tasks**
 - These rise linearly with the share.
@@ -209,3 +217,10 @@ C also pays the verifier fee of US$0.01 on every task that reaches `attest`.
   payments must not be split by worker type or task family (`docs/AGENTS.md`).
 - Anvil has no mempool and no latency. Blocks to finality counts blocks, not time.
 - Not run: the Sepolia replication and the BudgetGuard compromise scenarios.
+- Not shown: the bond-aware challenger (`model.bond_aware_reward()`).
+  - Its decision depends on the task value through the bond, so it has no place in
+    Figure 2, where the value is fixed. In E3 it was left out for time.
+  - It needs no runs of its own. It makes one fixed decision per setting, so each of its
+    points equals either the B-pays or the B-none run of that setting.
+  - Every figure shows the basic challenger only, which challenges whenever the bond
+    exceeds its gas cost and ignores the risk of losing its own bond.
