@@ -398,8 +398,8 @@ def tex_pct(x, digits=1) -> str:
     return f"{100 * x:.{digits}f}\\%"
 
 
-def tex_usd(x) -> str:
-    return "never" if math.isinf(x) else f"US\\${x:.2g}"
+def tex_usd(x, digits=2) -> str:
+    return "never" if math.isinf(x) else f"US\\${x:.{digits}g}"
 
 
 def write_numbers(done: dict):
@@ -482,6 +482,26 @@ def write_numbers(done: dict):
                                f"{tex_usd(be['l2']['challenge_pays'])} at L2"),
         "breakEvenCLOne": tex_usd(be["l1"]["C"]), "breakEvenCLTwo": tex_usd(be["l2"]["C"]),
         "breakEvenBLOne": tex_usd(be["l1"]["B"]), "breakEvenBLTwo": tex_usd(be["l2"]["B"]),
+        # Differences and details the text quotes.
+        "gasDiffCA": tex_int(at(s1, "C", "gas_total_mean", **f02) - at(s1, "A", "gas_total_mean", **f02)),
+        "gasDiffBA": tex_int(at(s1, "B-pays", "gas_total_mean", **f02) - at(s1, "A", "gas_total_mean", **f02)),
+        "gasDiffBnoneA": tex_int(at(s1, "B-none", "gas_total_mean", **f02) - at(s1, "A", "gas_total_mean", **f02)),
+        "gasBpaysJudgeZero": tex_int(at(s1, "B-pays", "gas_total_mean", judge="j0", **f02)),
+        "wprModelMeasured": tex_pct(expected("A", Setting(0.2, JudgeRates(
+            at(s1, "A", "far", **f02), at(s1, "A", "frr", **f02)))).wpr_all_faulty),
+        "wrongHundredA": f"{100 * at(s1, 'A', 'wrongful_per_task_mean', faulty_share=0.5):.1f}",
+        "wrongHundredBnone": f"{100 * at(s1, 'B-none', 'wrongful_per_task_mean', faulty_share=0.5):.1f}",
+        "wprAhalfFreeRiders": tex_pct(at(s2, "A", "wpr_all_faulty_mean", judge="j10", free_rider_share=0.5)),
+        "wprCfreeRiders": tex_pct(at(s2, "C", "wpr_all_faulty_mean", judge="j10", free_rider_share=0.5)),
+        "costALOne": tex_usd(e3_gas(runs3, "A") * usd_per_gas("l1"), 3),
+        "costALTwo": tex_usd(e3_gas(runs3, "A") * usd_per_gas("l2"), 3),
+        "costCLOne": tex_usd(e3_gas(runs3, "C") * usd_per_gas("l1"), 3),
+        "costCLTwo": tex_usd(e3_gas(runs3, "C") * usd_per_gas("l2"), 3),
+        "costBLOne": tex_usd(e3_gas(runs3, "B", True) * usd_per_gas("l1"), 3),
+        "costBLTwo": tex_usd(e3_gas(runs3, "B", True) * usd_per_gas("l2"), 3),
+        "wprBlowValue": tex_pct(runs3[(runs3["mechanism"] == "B") & ~runs3["challenge_pays"]]["wpr_all_faulty"].mean()),
+        "wprBhighValue": tex_pct(runs3[(runs3["mechanism"] == "B") & runs3["challenge_pays"]]["wpr_all_faulty"].mean()),
+        "feeUSD": tex_usd(FEE_USD),
         # Model check.
         "nRunsMatchingModel": tex_int(sum(c["runs"] - c["runs_differing_from_simulate"] for c in checks)),
         "nMeansChecked": tex_int(sum(c["means_checked"] for c in checks)),
