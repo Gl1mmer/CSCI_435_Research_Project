@@ -440,6 +440,7 @@ It reads only `results/` and `data/gas_prices.json`, and writes:
 | `paper/tables/gas_by_role.tex` | E1: gas per settled task by role, and blocks to finality |
 | `paper/tables/model_vs_measured.tex` | E1: measured rates against the analytic model |
 | `paper/tables/e3_break_even.tex` | E3: the task value above which C or B beats A |
+| `paper/results_numbers.tex` | every measured number the paper quotes, as LaTeX macros read by `paper/numbers.tex` (needs E1, E2 and E3, and `model_check.json` from `scripts/check_model.py`) |
 
 The same results always give the same files, byte for byte. Missing experiments are
 skipped. `paper/results_notes.md` lists what was run and every number behind the
