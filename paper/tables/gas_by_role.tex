@@ -1,0 +1,12 @@
+% Written by scripts/make_figures.py from results/. Do not edit by hand.
+% E1, measured judge level, faulty share 0.2: mean gas per settled task by role over 10 seeds (200 tasks each), total and blocks to finality with 95% CI.
+\begin{tabular}{lrrrrrrr}
+\hline
+Mechanism & Requester & Worker & Verifier & Challenger & Arbiter & Total (k gas) & Blocks to finality \\
+\hline
+A requester-approve & 203,796 & 89,633 & 0 & 0 & 0 & 293.4 $\pm$ 0.7 & 3.25 $\pm$ 0.05 \\
+C verifier-attested & 159,083 & 89,655 & 54,574 & 0 & 0 & 303.3 $\pm$ 0.8 & 3.25 $\pm$ 0.05 \\
+B optimistic, challenges pay & 159,097 & 136,994 & 0 & 32,368 & 22,004 & 350.5 $\pm$ 2.8 & 6.28 $\pm$ 0.11 \\
+B optimistic, nobody challenges & 159,097 & 158,062 & 0 & 0 & 0 & 317.2 $\pm$ 0.7 & 7.94 $\pm$ 0.01 \\
+\hline
+\end{tabular}

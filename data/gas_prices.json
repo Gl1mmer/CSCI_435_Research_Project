@@ -1,0 +1,27 @@
+{
+  "l1": {
+    "source": "eth_gasPrice",
+    "url": "https://ethereum-rpc.publicnode.com",
+    "chain_id": 1,
+    "block_number": 26519687,
+    "gas_price_wei": 38577587,
+    "gas_price_gwei": 0.038577587,
+    "utc": "2026-11-29T08:22:52+00:00"
+  },
+  "l2": {
+    "source": "eth_gasPrice",
+    "url": "https://mainnet.base.org",
+    "chain_id": 8453,
+    "block_number": 63750984,
+    "gas_price_wei": 7459743,
+    "gas_price_gwei": 0.007459743,
+    "utc": "2026-11-29T08:22:53+00:00"
+  },
+  "eth_usd": {
+    "source": "CoinGecko simple price",
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd",
+    "price": 1643.4,
+    "utc": "2026-11-29T08:22:53+00:00"
+  },
+  "note": "L2 price is the execution gas price only; the L1 data fee of an L2 transaction is not included."
+}
