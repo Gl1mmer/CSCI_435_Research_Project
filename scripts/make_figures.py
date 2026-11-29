@@ -14,6 +14,7 @@ share B's hue and differ by line style and marker, so no figure relies on colour
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 import numpy as np
 import pandas as pd
 
@@ -273,6 +275,137 @@ def figure_e3(runs):
     save(fig, "fig_e3_task_value.pdf")
 
 
+# --- Diagrams: the testbed and the task life-cycle (no data) ---------------------
+
+INK, MUTED, B_HUE = "#333333", "#777777", "#00b894"
+
+
+def box(ax, x, y, w, h, text, colour=INK, fill="white", size=7.5):
+    """A rounded box centred on (x, y) with its label."""
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.02,rounding_size=0.04",
+                                linewidth=1.0, edgecolor=colour, facecolor=fill))
+    ax.text(x, y, text, ha="center", va="center", fontsize=size, color=INK)
+
+
+def arrow(ax, start, end, label="", colour=INK, rad=0.0, label_xy=None, size=6.5, style="-|>"):
+    ax.add_patch(FancyArrowPatch(start, end, arrowstyle=style, mutation_scale=9, linewidth=0.9,
+                                 color=colour, connectionstyle=f"arc3,rad={rad}", shrinkA=2, shrinkB=2))
+    if label:
+        x, y = label_xy or ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+        ax.text(x, y, label, ha="center", va="center", fontsize=size, color=colour,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
+
+
+def blank_axes(width, height):
+    fig, ax = plt.subplots(figsize=(width, height))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10 * height / width)
+    ax.axis("off")
+    return fig, ax
+
+
+def figure_architecture():
+    """Fig.: the testbed. Offline calibration on top, the online experiment below."""
+    fig, ax = blank_axes(7.0, 2.7)
+    w, h = 2.15, 0.62
+    xs = (1.2, 3.75, 6.3, 8.8)
+    ax.text(0.1, 3.68, "offline: judge calibration", fontsize=7, color=MUTED, style="italic")
+    ax.text(0.1, 2.08, "online: one run per mechanism, setting and seed", fontsize=7, color=MUTED, style="italic")
+    y1 = 3.05
+    for x, label in zip(xs, ("task set\n150 tasks, 3 outputs each", "LLM judge\nqwen2.5:7b via Ollama",
+                             "reply cache\none line per call", "judge rates\nFAR, FRR")):
+        box(ax, x, y1, w, h, label, size=6.5)
+    y2 = 1.45
+    for x, label in zip(xs, ("agents\nplan_task(): the calls", "runner\nsends, measures, checks",
+                             "Anvil chain\nMockUSD, escrow A/C/B", "per-task CSV\nand meta.json per run")):
+        box(ax, x, y2, w, h, label, size=6.5)
+    for row in (y1, y2):
+        for left, right in zip(xs, xs[1:]):
+            arrow(ax, (left + w / 2, row), (right - w / 2, row), style="<|-|>" if (row == y2 and left == xs[1]) else "-|>")
+    arrow(ax, (xs[3], y1 - h / 2), (xs[0] + 0.3, y2 + h / 2), "error rates", colour=MUTED, rad=0.1, label_xy=(5.0, 2.32))
+    y3 = 0.35
+    box(ax, xs[1], y3, w, 0.5, "gas-price snapshot\nL1, L2, ETH/USD", size=6.5)
+    box(ax, xs[2], y3, w, 0.5, "model check\nsimulate(), expected()", size=6.5)
+    box(ax, xs[3], y3, w, 0.5, "metrics, figures,\ntables, numbers", size=6.5)
+    arrow(ax, (xs[1], y3 + 0.25), (xs[1], y2 - h / 2), "challenge cost", colour=MUTED, label_xy=(xs[1] + 0.75, 0.85), size=6)
+    arrow(ax, (xs[3], y2 - h / 2), (xs[3], y3 + 0.25))
+    arrow(ax, (xs[3] - w / 2 + 0.1, y2 - h / 2), (xs[2] + 0.3, y3 + 0.25))
+    save(fig, "fig_architecture.pdf")
+
+
+def figure_states():
+    """Fig.: the task life-cycle shared by A, C and B; Disputed exists in B only."""
+    fig, ax = blank_axes(3.45, 2.75)
+    w, h = 2.4, 0.9
+    pos = {"Created": (1.4, 7.4), "Accepted": (5.0, 7.4), "Submitted": (8.6, 7.4),
+           "Refunded": (1.4, 4.0), "Paid": (8.6, 4.0), "Disputed": (5.0, 1.0)}
+    for name, (x, y) in pos.items():
+        label = "Disputed (B)" if name == "Disputed" else name
+        box(ax, x, y, w, h, label, colour=B_HUE if name == "Disputed" else INK, size=7)
+    top, bottom = h / 2, h / 2
+    arrow(ax, (1.4 + w / 2, 7.4), (5.0 - w / 2, 7.4), "accept", label_xy=(3.2, 7.95), size=6)
+    arrow(ax, (5.0 + w / 2, 7.4), (8.6 - w / 2, 7.4), "submit", label_xy=(6.8, 7.95), size=6)
+    arrow(ax, (1.4, 7.4 - bottom), (1.4, 4.0 + top), "reclaim", colour=MUTED, label_xy=(0.55, 5.7), size=6)
+    arrow(ax, (4.6, 7.4 - bottom), (2.0, 4.0 + top), "reclaim", colour=MUTED, label_xy=(3.05, 5.95), size=6)
+    arrow(ax, (8.6, 7.4 - bottom), (8.6, 4.0 + top), "pay", label_xy=(9.25, 5.7), size=6)
+    arrow(ax, (7.6, 7.4 - bottom), (2.6, 4.0 + top), "refund", colour=MUTED, label_xy=(5.6, 5.15), size=6)
+    arrow(ax, (8.1, 7.4 - bottom), (5.6, 1.0 + top), "challenge", colour=B_HUE, label_xy=(6.35, 3.85), size=6)
+    arrow(ax, (5.0 + w / 2, 1.0), (8.6, 4.0 - bottom), "worker wins", colour=B_HUE, label_xy=(8.25, 2.2), size=6)
+    arrow(ax, (5.0 - w / 2, 1.0), (1.4, 4.0 - bottom), "upheld,\ntimeout", colour=B_HUE, label_xy=(1.85, 1.8), size=6)
+    save(fig, "fig_states.pdf")
+
+
+# --- Sensitivity of mechanism B to the gas price (model with measured gas) --------
+
+
+def median_agent_payment() -> float:
+    """The median agent payment in USD, as numbers.tex records it from the literature."""
+    text = (REPO / "paper" / "numbers.tex").read_text()
+    return float(re.search(r"\\newcommand\{\\medianAgentPaymentUSD\}\{([0-9.]+)\}", text).group(1))
+
+
+def b_thresholds(runs3, gwei: np.ndarray) -> tuple:
+    """For gas prices in gwei: the value above which a challenge pays, and above which B with
+    challenges would beat A (E3 setting, measured gas of E3, snapshot ETH price)."""
+    meta = json.loads(sorted((RESULTS / "E3").glob("B-l2_*.meta.json"))[0].read_text())
+    challenge_gas = meta["notes"]["challenge_gas"]
+    usd_gas = gwei * 1e9 * ETH_USD / 1e18
+    v_c = challenge_gas * usd_gas * 10_000 / BOND_BPS
+    extra = (e3_gas(runs3, "B", True) - e3_gas(runs3, "A")) * usd_gas
+    avoided_setting = Setting(**E3_SETTING, challenge_reward=1.0)
+    v_star = np.array([break_even_value("B", avoided_setting, e) for e in extra])
+    return v_c, v_star, challenge_gas
+
+
+def median_covered_gwei(runs3) -> float:
+    """The gas price (gwei) below which a 10% bond on the median agent payment covers a challenge."""
+    _, _, challenge_gas = b_thresholds(runs3, np.array([1.0]))
+    bond = median_agent_payment() * BOND_BPS / 10_000
+    return bond / (challenge_gas * ETH_USD / 1e18) / 1e9
+
+
+def figure_gas_sensitivity(runs3):
+    """Fig.: task value above which B works, against the gas price."""
+    gwei = np.logspace(-4, 2, 200)
+    v_c, v_star, _ = b_thresholds(runs3, gwei)
+    fig, ax = plt.subplots(figsize=(3.5, 2.8))
+    ax.plot(gwei, v_c, color=B_HUE, label="a challenge pays (bond > its gas)")
+    ax.plot(gwei, v_star, "--", color=B_HUE, label="B with challenges would beat A")
+    median = median_agent_payment()
+    ax.axhline(median, color=MUTED, linewidth=0.9, linestyle=":")
+    ax.text(0.25, median * 1.3, f"median agent payment,\nUS${median}", fontsize=6.5, color=MUTED, va="bottom")
+    for level, name in (("l1", "L1"), ("l2", "L2")):
+        g = PRICES[level]["gas_price_gwei"]
+        ax.axvline(g, color="#bbbbbb", linewidth=0.8)
+        ax.text(g * 0.85, 1.3e-4, name, fontsize=6.5, color=MUTED, ha="right", va="bottom")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("gas price (gwei)")
+    ax.set_ylabel("task value (USD)")
+    ax.legend(loc="upper left", frameon=False, fontsize=6.5)
+    save(fig, "fig_gas_sensitivity.pdf")
+
+
 # --- Tables ----------------------------------------------------------------------
 
 
@@ -503,6 +636,9 @@ def write_numbers(done: dict):
         "wprBlowValue": tex_pct(runs3[(runs3["mechanism"] == "B") & ~runs3["challenge_pays"]]["wpr_all_faulty"].mean()),
         "wprBhighValue": tex_pct(runs3[(runs3["mechanism"] == "B") & runs3["challenge_pays"]]["wpr_all_faulty"].mean()),
         "feeUSD": tex_usd(FEE_USD),
+        # Sensitivity of B to the gas price (fig_gas_sensitivity.pdf).
+        "medianCoveredGwei": f"{median_covered_gwei(runs3):.2g}",
+        "lTwoOverMedianCovered": f"{PRICES['l2']['gas_price_gwei'] / median_covered_gwei(runs3):.0f}",
         # Model check.
         "nRunsMatchingModel": tex_int(sum(c["runs"] - c["runs_differing_from_simulate"] for c in checks)),
         "nMeansChecked": tex_int(sum(c["means_checked"] for c in checks)),
@@ -522,6 +658,8 @@ def write_numbers(done: dict):
 
 
 def main():
+    figure_architecture()
+    figure_states()
     done = {}
     for name in ("E1", "E2", "E3"):
         folder = RESULTS / name
@@ -539,6 +677,7 @@ def main():
         figure_e2(done["E2"][1])
     if "E3" in done:
         figure_e3(done["E3"][0])
+        figure_gas_sensitivity(done["E3"][0])
         table_break_even(done["E3"][0])
     if all(name in done for name in ("E1", "E2", "E3")):
         write_numbers(done)
