@@ -7,34 +7,39 @@ other. An orchestrating agent splits a job into subtasks, hires specialised agen
 complete them, and pays them on delivery. Blockchains suit this well, because agents can
 hold keys without a legal identity, smart contracts can hold payments in escrow, and very
 small payments are possible [1], [2]. These payments are tiny in practice: on one x402
-settlement router on Base, the median agent payment was about US$0.001 [3]. The agents on
+settlement router on Base, the median agent payment was US$0.0012 [3]. The agents on
 both sides are unreliable, however. They hallucinate, can be prompt-injected, and may
-never deliver [4], [5]. A settlement mechanism must therefore decide cheaply, and without
+never deliver [4], [5], [14]–[16]. A settlement mechanism must therefore decide cheaply, and without
 a trusted intermediary, whether delegated work deserves payment. This project measures how
 well different on-chain mechanisms make that decision, and what it costs.
 
 RELATED WORK AND RESEARCH GAP
 Proposals for an agent economy call for escrow, stake and verification but do not test
 them. Xu's architecture releases escrowed payment when the worker submits a proof of
-completion, yet the same paper calls the verification of agents' work an unsolved oracle
-problem [1]. Gong identifies bounded autonomy as the central design question and argues
+completion, yet the same paper treats the verification of agents' work as an open oracle
+problem [1] (for oracle designs in general, see [17]). Gong identifies bounded autonomy as
+the central design question and argues
 for spending limits enforced at the wallet [2]. Hu and Chen let insurers stake on behalf
 of agents, prove that honesty is an equilibrium when the verifier is always correct, and
-leave the measurement of losses to future work [4].
+do not measure the losses [4].
 
 Implemented systems use smart contracts to coordinate and reward multi-agent work, for
 example in AI model training [6], manufacturing control [7] and economic agent frameworks
-[8]. However, they were designed for cooperative participants. ClawCoin, the closest
+[8]. However, they were designed for cooperative participants. Blockchain crowdsourcing
+systems do escrow rewards between requesters and workers and guard against cheating on
+both sides [18]–[20], but each proposes one design for human crowd work rather than
+comparing settlement rules. ClawCoin, the closest
 system, settles multi-hop delegations between LLM agents atomically [9], but it addresses
 the unit of account. Its escrow pays out on the worker's own receipt, and its authors note
 that their token cannot resolve uncertainty about service quality. Surveys map the threats
-and propose benchmarks for on-chain agents [10], [11], but they report no comparison of
+[10] and open challenges [11] of on-chain agents, and one proposes benchmarks [10], but they report no comparison of
 settlement rules. Emerging standards define registries for posting validations of agent
 work [12], but leave the settlement rule open.
 
 Research gap. Agent-economy proposals argue that escrow, stake and verification are needed
 because LLM agents are unreliable, and implemented smart-contract coordination systems
-assume cooperative participants, yet no study has measured on one testbed how alternative
+assume cooperative participants or propose a single design, yet no study has measured on
+one testbed how alternative
 on-chain settlement mechanisms trade gas cost against wrongful payments and honest-party
 losses when hired agents fail or misbehave.
 
@@ -50,10 +55,12 @@ METHODOLOGY Testbed. We write Solidity contracts with Foundry and OpenZeppelin. 
 Mechanisms. (A) Requester-approve, the baseline: the hiring agent approves or rejects the
 work, and a worker whose requester stays silent past a deadline can claim payment. (C)
 Verifier-attested: a designated verifier agent passes or fails the work and is paid a fee.
-(B) Optimistic stake: the worker posts a bond, and payment is released after a challenge
+(B) Optimistic stake, which follows optimistic fair exchange [21]–[23] and challenge-based
+rollups [24]: the worker posts a bond, and payment is released after a challenge
 window unless someone challenges it. A fixed arbiter settles challenges, and the loser's
 bond is slashed. Challengers act only when they detect a fault and expect a reward larger
-than their gas cost. For SQ3, a BudgetGuard contract holds the orchestrator's funds and
+than their gas cost, because rational verifiers skip checks that do not pay [25], [26].
+For SQ3, a BudgetGuard contract holds the orchestrator's funds and
 enforces a per-task cap, a per-epoch budget and an allowlist of escrow contracts. We
 compare losses in scripted compromise scenarios with and without it.
 
@@ -70,14 +77,14 @@ Metrics and design. We measure:
 - gas per settled task, summed over all of that task's transactions
 - blocks to finality
 
-Gas is priced at dated L1 and L2 gas prices. The experiment crosses 3 mechanisms, 6
+Gas is priced at L1 and L2 (rollup [27]) gas prices taken from a dated public snapshot, which is saved with the results. The experiment crosses 3 mechanisms, 6
 faulty-worker shares, 4 judge-accuracy levels (one of them the measured level) and 10
 seeds, with 200 tasks per run. We report means with 95% confidence intervals. About 30
 tasks per mechanism are repeated on Sepolia to confirm the gas figures and to observe real
 latency.
 
 Validation. Foundry fuzz and invariant tests check that tokens are conserved and that no
-task is paid twice. Slither scans the contracts. An analytic model predicts the expected
+task is paid twice. Slither [28] scans the contracts. An analytic model predicts the expected
 rate for every setting, and any on-chain result outside its confidence interval is treated
 as a bug.
 
@@ -113,7 +120,8 @@ draft at the end of Week 13, and submit in Week 14. If mechanism B is not workin
 
 LIMITATIONS
 Scripted agents with set fault rates stand in for real LLM agents. Only the judge is a
-real model, and its error rates may depend on the model, prompt and scaffold [13].
+real model, and its error rates may depend on the model, prompt and scaffold [13]. LLM
+judges are also sensitive to answer order and other biases [29], [30].
 Mechanism B relies on one trusted arbiter. Anvil has no network latency or mempool
 competition, so latency comes only from the small Sepolia replication, and L2 costs are
 estimates. Delegation is mainly one level deep.
@@ -156,3 +164,56 @@ https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8004.md (accessed Oct. 16,
 2026).
 [13] C. Peng, L. Wu, and Y. Zhou, "Re-Evaluating EVMBench: Are AI Agents Ready for Smart
 Contract Security?," arXiv preprint arXiv:2603.10795, Mar. 2026.
+[14] K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz, "Not What
+You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect
+Prompt Injection," in Proc. 16th ACM Workshop Artif. Intell. Secur. (AISec), 2023, pp.
+79-90, doi: 10.1145/3605764.3623985.
+[15] E. Debenedetti, J. Zhang, M. Balunovic, L. Beurer-Kellner, M. Fischer, and F. Tramer,
+"AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for
+LLM Agents," in Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets and Benchmarks Track,
+vol. 37, 2024.
+[16] M. Cemri et al., "Why Do Multi-Agent LLM Systems Fail?," in Adv. Neural Inf. Process.
+Syst. (NeurIPS), Datasets and Benchmarks Track, 2025.
+[17] S. Eskandari, M. Salehi, W. C. Gu, and J. Clark, "SoK: Oracles from the Ground Truth to
+Market Manipulation," in Proc. 3rd ACM Conf. Adv. Financial Technol. (AFT), 2021, pp.
+127-141, doi: 10.1145/3479722.3480994.
+[18] M. Li, J. Weng, A. Yang, W. Lu, Y. Zhang, L. Hou, J.-N. Liu, Y. Xiang, and R. H. Deng,
+"CrowdBC: A Blockchain-Based Decentralized Framework for Crowdsourcing," IEEE Trans.
+Parallel Distrib. Syst., vol. 30, no. 6, pp. 1251-1266, Jun. 2019, doi:
+10.1109/TPDS.2018.2881735.
+[19] Y. Lu, Q. Tang, and G. Wang, "ZebraLancer: Private and Anonymous Crowdsourcing System
+atop Open Blockchain," in Proc. IEEE 38th Int. Conf. Distrib. Comput. Syst. (ICDCS),
+2018, pp. 853-865, doi: 10.1109/ICDCS.2018.00087.
+[20] Y. Lu, Q. Tang, and G. Wang, "Dragoon: Private Decentralized HITs Made Practical," in
+Proc. IEEE 40th Int. Conf. Distrib. Comput. Syst. (ICDCS), 2020, pp. 910-920, doi:
+10.1109/ICDCS47774.2020.00084.
+[21] N. Asokan, M. Schunter, and M. Waidner, "Optimistic Protocols for Fair Exchange," in
+Proc. 4th ACM Conf. Comput. Commun. Secur. (CCS), 1997, pp. 7-17, doi:
+10.1145/266420.266426.
+[22] S. Dziembowski, L. Eckey, and S. Faust, "FairSwap: How To Fairly Exchange Digital
+Goods," in Proc. ACM SIGSAC Conf. Comput. Commun. Secur. (CCS), 2018, pp. 967-984, doi:
+10.1145/3243734.3243857.
+[23] L. Eckey, S. Faust, and B. Schlosser, "OptiSwap: Fast Optimistic Fair Exchange," in
+Proc. 15th ACM Asia Conf. Comput. Commun. Secur. (ASIA CCS), 2020, pp. 543-557, doi:
+10.1145/3320269.3384749.
+[24] H. Kalodner, S. Goldfeder, X. Chen, S. M. Weinberg, and E. W. Felten, "Arbitrum:
+Scalable, Private Smart Contracts," in Proc. 27th USENIX Secur. Symp., 2018, pp.
+1353-1370.
+[25] L. Luu, J. Teutsch, R. Kulkarni, and P. Saxena, "Demystifying Incentives in the
+Consensus Computer," in Proc. 22nd ACM SIGSAC Conf. Comput. Commun. Secur. (CCS), 2015,
+pp. 706-719, doi: 10.1145/2810103.2813659.
+[26] A. Mamageishvili and E. W. Felten, "Incentive Schemes for Rollup Validators," in
+Mathematical Research for Blockchain Economy (MARBLE 2023) (Lecture Notes in Operations
+Research). Springer, 2023, pp. 48-61, doi: 10.1007/978-3-031-48731-6_3.
+[27] L. Gudgeon, P. Moreno-Sanchez, S. Roos, P. McCorry, and A. Gervais, "SoK: Layer-Two
+Blockchain Protocols," in Financial Cryptography and Data Security (FC 2020) (Lecture
+Notes in Computer Science, vol. 12059). Springer, 2020, pp. 201-226, doi:
+10.1007/978-3-030-51280-4_12.
+[28] J. Feist, G. Grieco, and A. Groce, "Slither: A Static Analysis Framework for Smart
+Contracts," in Proc. IEEE/ACM 2nd Int. Workshop Emerg. Trends Softw. Eng. Blockchain
+(WETSEB), 2019, pp. 8-15, doi: 10.1109/WETSEB.2019.00008.
+[29] L. Zheng et al., "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena," in Adv.
+Neural Inf. Process. Syst. (NeurIPS), Datasets and Benchmarks Track, vol. 36, 2023.
+[30] P. Wang et al., "Large Language Models are not Fair Evaluators," in Proc. 62nd Annu.
+Meeting Assoc. Comput. Linguistics (ACL), 2024, pp. 9440-9450, doi:
+10.18653/v1/2024.acl-long.511.
