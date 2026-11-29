@@ -227,3 +227,5 @@ contracts/broadcast/
 
 # Slither has its own venv because it needs web3 < 8
 .venv-slither/
+
+data/judge_rates.stub.json

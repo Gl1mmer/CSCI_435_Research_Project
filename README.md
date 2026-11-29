@@ -18,7 +18,8 @@ in `SRS.md`.
 
 ```
 contracts/        Foundry project: Solidity contracts, tests, deploy script
-src/agentpay/     Python package: chain client, runner, metrics, agents
+src/agentpay/     Python package: chain client, runner, metrics, agents, analytic model,
+                  task set, LLM judge
 scripts/          experiment, figure and calibration scripts
 data/             task set, judge cache, gas-price snapshot
 results/          CSV and JSON written by the runner
@@ -39,7 +40,8 @@ The contracts, in `contracts/src/`:
 | `BudgetGuard.sol` | spending limits for the orchestrator (SQ3) |
 
 `docs/DESIGN.md` describes every function, event and parameter and explains how to call
-the contracts from Python.
+the contracts from Python. `docs/AGENTS.md` describes the agents, the analytic model, the
+task set and the LLM judge.
 
 ## Install
 
@@ -265,6 +267,80 @@ costs more than its later ones because it writes the guard's spending counter fo
 first time. The numbers for the paper come from the experiment runner, which measures
 every task.
 
+## LLM judge calibration
+
+In every mechanism, whoever checks the work decides with a judge: A's requester, C's
+verifier, B's challenger. The experiments simulate that judge from two error rates. One
+judge level in E1 is measured here, with a real LLM on the 150 tasks in
+`data/tasks.jsonl`. The judge sees a task's question and one output, never the answer,
+and has to reply PASS or FAIL. Each task is judged with each of its three outputs, so a
+run is 450 calls. `src/agentpay/judge.py` defines the rates and explains why a reply that
+is neither PASS nor FAIL counts as FAIL.
+
+Rebuild both rates files from the committed cache. No model or server is needed:
+
+```bash
+python scripts/calibrate_judge.py --model qwen2.5:7b --model-digest 845dbda0ea48
+python scripts/calibrate_judge.py --model llama3.2:3b --model-digest a80c4f17acd5 \
+    --out data/judge_rates.llama3.2-3b.json
+```
+
+Each command prints the verdict counts per family and the rates, then reports
+"0 new calls, 450 from the cache". It writes the same file byte for byte. The cache, not
+a new run, is the record. Temperature 0 makes the model pick its most likely reply, but a
+run on another Ollama version or other hardware may still give different replies.
+
+To measure a judge again, install [Ollama](https://ollama.com), pull the model, and copy
+its ID from `ollama list`:
+
+```bash
+ollama pull qwen2.5:7b
+python scripts/calibrate_judge.py --stub        # tests the pipeline with a fake judge, no model
+python scripts/calibrate_judge.py --model qwen2.5:7b --model-digest 845dbda0ea48 --per-family 1
+```
+
+The `--per-family 1` pilot judges the first task of each family (15 calls) and prints
+every reply; the full run is the same command without it. A new model, a new ID or a
+changed prompt is asked again, and the old replies stay in the cache. For a hosted
+OpenAI-style API, pass `--base-url` and set its key in the environment variable
+`JUDGE_API_KEY`.
+
+Results from 2026-11-28, with n = 150 tasks and 95% intervals. The prompt template's
+sha256 starts `d32031da` and the task file's starts `ee0ac5b2`; the rates files hold
+both in full.
+
+| | `qwen2.5:7b`, the main judge | `llama3.2:3b` |
+|---|---|---|
+| Rates file | `data/judge_rates.json` | `data/judge_rates.llama3.2-3b.json` |
+| FRR: correct outputs failed | 0.373 [0.300, 0.453] | 1.000 [0.975, 1.000] |
+| FAR: junk outputs passed | 0.000 [0.000, 0.025] | 0.000 [0.000, 0.025] |
+| FAR: plausible-wrong outputs passed | 0.580 [0.500, 0.656] | 0.000 [0.000, 0.025] |
+| `far_mixed`, the FAR used in E1 | 0.286 [0.241, 0.345] | 0.000 [0.000, 0.032] |
+
+- `qwen2.5:7b` is the measured level for E1, `JudgeRates(far=far_mixed, frr=frr)`. It
+  rejects every junk output. It passed 94 of the 150 correct outputs and 87 of the 150
+  plausible-wrong ones, so given an answer it barely tells right from slightly wrong.
+- `llama3.2:3b` failed every output, correct ones included. That happened in two 15-call
+  pilots, before and after the one revision of the prompt, and again in the full run.
+  Because it passes nothing, its FAR of 0 says nothing about how well it rejects wrong
+  work. It is kept as a negative result, and the runner is not to read its file. The
+  first prompt is recorded in a comment next to `PROMPT` in `judge.py`.
+
+The models, as `ollama list` and Ollama's `/api/tags` report them:
+
+- `qwen2.5:7b`: ID `845dbda0ea48`, digest
+  `845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e`, 7.6B parameters,
+  Q4_K_M.
+- `llama3.2:3b`: ID `a80c4f17acd5`, digest
+  `a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72`, 3.2B parameters,
+  Q4_K_M.
+
+Cost: no money and no API key. Both models ran locally with Ollama 0.40.19 on one laptop
+with an NVIDIA GeForce RTX 3050 Laptop GPU (4 GB), 15.2 GB of RAM and an AMD Ryzen 5
+6600H. In each full run, 435 calls were new and the other 15 came from a pilot. From
+the first to the last new reply in the cache, those 435 calls took about 17 minutes for
+`llama3.2:3b` and 20 minutes for `qwen2.5:7b`.
+
 ## Run the experiments
 
 _To be written with the Python runner (`src/agentpay/`, `scripts/`)._
@@ -283,6 +359,21 @@ _To be written with `scripts/make_figures.py`._
 Both are downloaded by `forge soldeer install` and are not copied into this repository.
 Everything under `contracts/src`, `contracts/test` and `contracts/script` is written by
 the team.
+
+### LLM judge
+
+| Software or model | Version | Used for | Licence |
+|-------------------|---------|----------|---------|
+| [Ollama](https://github.com/ollama/ollama) | 0.40.19 | serves the judge models locally | MIT |
+| [`qwen2.5:7b`](https://ollama.com/library/qwen2.5) | Ollama ID `845dbda0ea48` | the main LLM judge | Apache License 2.0 |
+| [`llama3.2:3b`](https://ollama.com/library/llama3.2) | Ollama ID `a80c4f17acd5` | the first LLM judge, kept as a negative result | Llama 3.2 Community License Agreement, with its Acceptable Use Policy |
+
+None of them is copied into this repository. Only the judges' replies are, in
+`data/judge_cache.jsonl`.
+
+Built with Llama: the first judge, `llama3.2:3b`, is Llama 3.2. It is kept as a negative
+result, and no judge level in E1 uses it. Llama 3.2 is licensed under the Llama 3.2
+Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
 
 ## AI use
 
