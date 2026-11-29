@@ -1,0 +1,7 @@
+{
+  "runs": 780,
+  "runs_differing_from_simulate": 0,
+  "means_checked": 286,
+  "means_outside_ci": 12,
+  "confirmed_sampling": 12
+}
