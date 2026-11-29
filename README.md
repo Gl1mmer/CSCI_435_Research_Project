@@ -343,11 +343,107 @@ the first to the last new reply in the cache, those 435 calls took about 17 minu
 
 ## Run the experiments
 
-_To be written with the Python runner (`src/agentpay/`, `scripts/`)._
+Every task runs as real transactions on a fresh local Anvil chain: the runner plans each
+task with the agents of `src/agentpay/agents.py`, sends the calls, and records gas,
+blocks and the final state. `docs/RUNNER.md` explains every parameter and decision.
+
+You need Foundry 1.9.0 on `PATH`, the contracts built (`cd contracts && forge soldeer
+install && forge build`), and the Python environment from "Install". All commands run
+from the repository root with the virtual environment active.
+
+### Check the setup
+
+```bash
+python -m pytest -q                  # all Python tests, including against a real Anvil
+python scripts/demo_one_task.py      # one task through A, C and B; prints the gas of each call
+```
+
+The demo repeats `contracts/script/gas_one_task.sh` and prints the same gas as the table
+above, transaction for transaction.
+
+### A small grid in under a minute
+
+```bash
+python scripts/run_experiment.py --experiment smoke
+python scripts/check_model.py smoke
+```
+
+This runs 24 runs of 20 tasks into `results/smoke/` (not tracked). It is a check of the
+pipeline, not a result.
+
+### The experiments
+
+```bash
+python scripts/fetch_gas_prices.py                         # only to take a NEW snapshot, see below
+python scripts/run_experiment.py --experiment E1 --workers 8
+python scripts/run_experiment.py --experiment E2 --workers 8
+python scripts/run_experiment.py --experiment E3 --workers 8
+python scripts/check_model.py
+```
+
+| | What varies | Seeds | Runs | Tasks | Time on 8 workers |
+|---|---|---|---:|---:|---:|
+| E1 | faulty share 0–50% × judge FAR = FRR ∈ {0, 0.10, 0.25, measured}; A, C, B (challenges pay), B (nobody challenges) | 0–9 | 780 | 156,000 | 11.0 min |
+| E2 | free-rider share 0–50%, faulty share 20%, judge 0.10 | 0–9 | 180 | 36,000 | 2.8 min |
+| E3 | task value US$0.001 to US$100, B at the L1 and the L2 gas price | 0–4 | 120 | 24,000 | 2.0 min |
+
+The times were measured on a 10-core Apple silicon Mac on 2026-11-29. A run is 200
+tasks on its own Anvil and takes 3 to 9 seconds. `--workers` sets how many run at once;
+the numbers do not depend on it. `--seeds 0-2` or `--tasks 50` make a grid smaller,
+and `--dry-run` lists the runs without running them. Runs that already finished are
+skipped, so an interrupted experiment carries on where it stopped. A reverted
+transaction, a final state that differs from the plan, or tokens left in an escrow stop
+the experiment with an error.
+
+Each run writes `results/<E>/<name>.csv.gz`, one row per task, and `<name>.meta.json`,
+with every parameter, the seed, the tool versions (Foundry, solc, Python packages), the
+chain id, the date and the setup gas. The same run always writes the same CSV, byte for
+byte. `scripts/check_model.py` checks every run against the analytic model task by task
+and writes `runs.csv` and `summary.csv` next to the runs. On the committed results all
+1,080 runs agree with `model.simulate()` exactly.
+
+Means are reported with 95% confidence intervals over seeds:
+mean ± t(0.975, n − 1) × sd / √n, with t = 2.262 for 10 seeds and 2.776 for 5.
+
+Data sources:
+
+- **Judge:** the measured judge level is read from `data/judge_rates.json` (see "LLM
+  judge calibration").
+- **Gas prices:** B's challenger and the costs in USD use `data/gas_prices.json`, taken
+  on 2026-11-29 08:22 UTC by `scripts/fetch_gas_prices.py`:
+  - Ethereum mainnet: `eth_gasPrice` from `ethereum-rpc.publicnode.com`, 0.0386 gwei.
+  - Base: `eth_gasPrice` from `mainnet.base.org`, 0.00746 gwei.
+  - ETH/USD from the CoinGecko API: 1,643.40.
+
+  Running the fetch script again overwrites the snapshot with today's prices, which
+  changes E1 to E3. To reproduce the committed results, keep the committed file. The L2
+  price leaves out the L1 data fee of an L2 transaction.
+
+Gas per task excludes setup: deploying the contracts, minting tokens and one maximum
+token approval per account. With an exact `approve` before every task, the requester
+(and in B the worker) would pay about 46,000 gas more per task.
 
 ## Regenerate the figures
 
-_To be written with `scripts/make_figures.py`._
+```bash
+python scripts/make_figures.py
+```
+
+It reads only `results/` and `data/gas_prices.json`, and writes:
+
+| File | What it shows |
+|------|---------------|
+| `figures/fig2_wrongful_vs_faulty.pdf` | E1, measured judge level: (a) wrongful-payment rate over all faulty tasks, (b) wrongful payments per 100 tasks, (c) gas per settled task, against the share of faulty workers |
+| `figures/fig_e1_judge_levels.pdf` | E1: wrongful-payment and honest-loss rates at each of the four judge levels |
+| `figures/fig_e2_free_riders.pdf` | E2: honest-loss and wrongful-payment rates against the share of free-riding requesters |
+| `figures/fig_e3_task_value.pdf` | E3: gas cost per task in USD, B's wrongful-payment rate, and gas + fee + value settled the wrong way, against task value at L1 and L2 prices |
+| `paper/tables/gas_by_role.tex` | E1: gas per settled task by role, and blocks to finality |
+| `paper/tables/model_vs_measured.tex` | E1: measured rates against the analytic model |
+| `paper/tables/e3_break_even.tex` | E3: the task value above which C or B beats A |
+
+The same results always give the same files, byte for byte. Missing experiments are
+skipped. `paper/results_notes.md` lists what was run and every number behind the
+figures. The tables use only `\hline`, so they need no LaTeX package.
 
 ## Reused code
 
