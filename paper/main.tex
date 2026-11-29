@@ -27,6 +27,7 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}  % PDFs written by scripts/make_figures.py
 
 % ---------------------------------------------------------------- outline helpers
 \definecolor{plancolor}{RGB}{0,70,160}
@@ -96,8 +97,9 @@ Astana, Kazakhstan\\
   as real transactions on a local Anvil chain; judge error rates set from a real LLM judge
   (\judgeModel) on \nTaskSet{} tasks with known answers; an analytic model as a check.
 \item S5, results: \resultEOne; \resultETwo; gas per settled task \gasA{} (\MA),
-  \gasC{} (\MC), \gasB{} (\MB); break-even task value \breakEvenCLTwo{} at L2 and
-  \breakEvenCLOne{} at L1; \TBD{SQ3 sentence, only if SQ3 is run}.
+  \gasC{} (\MC), \gasB{} (\MB); \MB{} beats \MA{} above a task value of \breakEvenBLTwo{}
+  at L2 and \breakEvenBLOne{} at L1, \MC{} never without free riders;
+  \TBD{SQ3 sentence, only if SQ3 is run}.
 \item S6, implication: which mechanism fits which task value and which threat.
 \item S7: code, data and figures are public (\repoURL).
 \end{plan}
@@ -177,8 +179,9 @@ LLM-as-a-judge, gas cost
   including fuzz and invariant tests, a reproducible runner.
 \item C2: a measured comparison of wrongful payments, honest-party losses and gas across
   faulty-worker shares and judge accuracies: \resultEOne.
-\item C3: break-even task values per mechanism at dated L1 and L2 prices:
-  \breakEvenCLTwo, \breakEvenBLTwo.
+\item C3: break-even task values per mechanism at dated L1 and L2 prices: \MB{} beats
+  \MA{} above \breakEvenBLTwo{} (L2) and \breakEvenBLOne{} (L1); \MC{} never, without free
+  riders.
 \item C4: a closed-form model of every rate, used as a correctness check
   (\nModelDisagreements).
 \item C5 (only if run): a contract-level spending guard bounds a compromised orchestrator's
@@ -292,8 +295,8 @@ $\rightarrow$ per-task CSV $\rightarrow$ metrics, model check, figures.}
 \item Dependent variables: the metrics of Section~\ref{sec:metrics}.
 \item Common random numbers: a task's random draws depend only on (seed, index)
   (\texttt{task\_rng}), so in the model's simulation \MA, \MC{} and \MB{} face identical
-  tasks and any difference comes from the mechanism alone \TBD{Aman: confirm the runner
-  does the same}.
+  tasks and any difference comes from the mechanism alone. The runner draws the same way:
+  every run's counts equal the simulation's for the same seed (Section~\ref{sec:eval}).
 \item Metrics, grid, seeds and the CI method were fixed before any measurement.
 \end{plan}
 
@@ -408,7 +411,7 @@ Bond & \MB & \bondBps{} bps (\bondPct) \\
 Payment & all & \paymentUnits{} units (\paymentMUSD{} mUSD), swept in E3 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize 1 mUSD $=10^{6}$ units. \TBD{check against the runner's meta.json}
+\par\smallskip\footnotesize 1 mUSD $=10^{6}$ units. Every run used these values (its \texttt{meta.json}).
 \end{table}
 
 \subsection{Spending guard (SQ3)}\label{sec:guard}
@@ -443,10 +446,8 @@ Payment & all & \paymentUnits{} units (\paymentMUSD{} mUSD), swept in E3 \\
 \item Challenger (\MB): challenges only when its judge flags the work and the reward (the
   worker's bond) exceeds its gas cost \cite{luu2015demystifying,mamageishvili2023rollup};
   it ignores the risk of losing its own bond.
-\item \TBD{only if used in E3}: a bond-aware challenger, which weighs that risk and
-  expects $(2P-1)$ times the bond, $P$ being its chance of being right
-  (\texttt{model.bond\_aware\_reward}); it assumes the challenger knows $f$ and its
-  judge's rates.
+\item Not used: the bond-aware challenger of \texttt{model.bond\_aware\_reward}, which
+  weighs the risk of losing its bond. Every result uses the basic challenger above.
 \item Arbiter (\MB): always rules by the ground truth.
 \item Draw order per task: worker type, requester type, judge verdict. A task faulty at
   share $f$ is faulty with the same type at any larger $f$.
@@ -475,8 +476,8 @@ own bond. The arbiter always rules by the ground truth.
 
 The random draws of a task depend only on the seed and the task's index, in the order
 worker type, requester type, judge verdict. In the model's simulation the three
-mechanisms therefore face identical tasks \TBD{Aman: confirm the runner does the same},
-and a task that is faulty at share $f$ is faulty, with the same type, at every larger
+mechanisms therefore face identical tasks, in the model's simulation and on the chain
+alike, and a task that is faulty at share $f$ is faulty, with the same type, at every larger
 share.
 
 \begin{table}[t]
@@ -587,11 +588,12 @@ covers at least 95\%.
 \begin{plan}
 \item WPR is also reported over submitted faulty tasks only (absent workers excluded).
 \item Wrongful payments per 100 tasks, $100\,f\cdot\mathrm{WPR}$, the only rate that
-  depends on $f$: panel (b) of Fig.~\ref{fig:main} (Aman to confirm).
+  depends on $f$: panel (b) of Fig.~\ref{fig:main}.
 \item Gas per settled task: sum of \texttt{gasUsed} over every transaction of the task,
   split by role (requester, worker, verifier, challenger, arbiter). Setup (deployment, mint,
-  approvals) is excluded and reported separately (\setupGas); reverted transactions are
-  counted in their own columns.
+  one maximum token approval per account) is excluded and reported separately
+  (\setupGas{} gas per run, by mechanism). A reverted transaction would stop the run as a
+  bug; none occurred.
 \item Blocks to finality: block of the settling transaction minus block of
   \texttt{createTask}; the chain's own finality is excluded.
 \item Cost in USD: gas $\times$ gas price $\times$ ETH/USD from a public snapshot dated
@@ -629,9 +631,16 @@ covers at least 95\%.
   Anvil chain with freshly deployed contracts; tasks run one after another; task $i$ uses
   row $i \bmod \nTaskSet$ of the task set.
 \item In E1 and E2 the challenger's economics use the L2 gas price; every caption says which
-  price was used.
+  price was used. One challenge costs \challengeGas{} gas, \challengeCostLTwo{} at L2 and
+  \challengeCostLOne{} at L1 (snapshot of \snapshotDate: \gasPriceLOne{} gwei at L1,
+  \gasPriceLTwo{} gwei at L2, ETH US\$\ethUSD), so for a 1~mUSD task the bond covers it at
+  both prices.
+\item \MB{} runs in two regimes: challenges pay (bond larger than the challenge cost) and
+  nobody challenges. In E1 the second is a regime, not a price: at this snapshot a challenge
+  pays for a 1~mUSD task even at L1. E3 shows at which task values each regime holds.
 \item Statistics: mean over \nSeeds{} seeds $\pm\, t\cdot s/\sqrt{\nSeeds}$ with
-  $t=\tCrit$ (the 0.975 quantile, 9 degrees of freedom).
+  $t=\tCrit$ (the 0.975 quantile, 9 degrees of freedom); in E3, \nSeedsEThree{} seeds and
+  $t=\tCritEThree$. A seed whose rate is $0/0$ is left out of the mean.
 \end{plan}
 
 \begin{table*}[t]
@@ -646,11 +655,9 @@ covers at least 95\%.
 \toprule
 Exp. & Answers & Settings & Size \\
 \midrule
-E1 & SQ2, main & faulty share $\{0,0.1,\dots,0.5\}$ $\times$ judge $(a,b)\in\{(0,0),(0.1,0.1),(0.25,0.25),\text{measured}\}$; free-rider share 0; payment \paymentMUSD{} mUSD & \nRunsEOne{} runs, \nTasksEOne{} tasks \\
-E2 & SQ2, free-riding & free-rider share $\{0,0.1,\dots,0.5\}$; faulty share 0.2; judge $(0.1,0.1)$ & 3 $\times$ 6 $\times$ \nSeeds{} runs \\
-E3 & SQ1, cost & payment $\{10^{3},\dots,10^{8}\}$ units at L1 and L2 prices; faulty share 0.2; judge $(0.1,0.1)$; seeds 0--4 & \TBD{size} \\
-E4 & SQ3 & \TBD{only if run: compromise scenarios with and without BudgetGuard} & \TBD{size} \\
-Sepolia & SQ1, latency & \TBD{only if run: about \nSepoliaPlanned{} tasks per mechanism} & \nSepoliaTasks \\
+E1 & SQ2, main & faulty share $\{0,0.1,\dots,0.5\}$ $\times$ judge $(a,b)\in\{(0,0),(0.1,0.1),(0.25,0.25),\text{measured}\}$; free-rider share 0; payment \paymentMUSD{} mUSD; \MB{} with paying challenges, plus \MB{} with nobody challenging once per share and seed (the judge is never asked) & \nRunsEOne{} runs, \nTasksEOne{} tasks \\
+E2 & SQ2, free-riding & free-rider share $\{0,0.1,\dots,0.5\}$; faulty share 0.2; judge $(0.1,0.1)$ & \nRunsETwo{} runs, \nTasksETwo{} tasks \\
+E3 & SQ1, cost & payment $\{10^{3},\dots,10^{8}\}$ units; faulty share 0.2; judge $(0.1,0.1)$; seeds 0--4; \MB{} at the L1 and at the L2 price, \MA{} and \MC{} once (their gas does not depend on the price) & \nRunsEThree{} runs, \nTasksEThree{} tasks \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -712,11 +719,31 @@ of faulty workers.
 
 \subsection{Testbed check}
 \begin{plan}
-\item Measured vs.\ model for every setting: \nModelDisagreements; a table of model vs.\
-  measured.
-\item Gas per transaction matches the single-task demonstration within the explained
-  storage effects.
+\item Measured vs.\ model for every setting: \nModelDisagreements{}
+  (\texttt{scripts/check\_model.py}); Table~\ref{tab:modelmeasured} for E1 at the measured
+  level. About 5\% of correct means fall outside a 95\% CI by chance; each case outside was
+  rerun in the model's simulation over 400 other seeds, which agreed with the closed form.
+\item In E1 the three mechanisms settled the same tasks the same way where they share the
+  judge: \MA, \MC{} and \MB{} (challenges paying) paid the same faulty tasks in all 240
+  seed-setting pairs, and \MA{} and \MC{} the same honest ones.
+\item No transaction reverted, every task's state on chain matched its plan, and every
+  escrow was empty at the end of its run.
+\item Gas per transaction: \texttt{scripts/demo\_one\_task.py} reproduces the README's
+  single-task table exactly, transaction for transaction.
+\item Runs: \nRunsAll{} runs, \nTasksAll{} tasks; E1 took \runTime{} on 8 parallel Anvil
+  instances.
 \end{plan}
+
+\begin{table*}[t]
+\caption{E1 at the measured judge level: measured rates (mean $\pm$ 95\% CI over \nSeeds{}
+seeds) against the analytic model}
+\label{tab:modelmeasured}
+\centering
+\footnotesize
+\input{tables/model_vs_measured}
+\par\smallskip\footnotesize WPR: wrongful-payment rate over all faulty tasks; HLR:
+honest-loss rate. No WPR at share 0, where it is $0/0$.
+\end{table*}
 
 \subsection{LLM judge calibration}
 \begin{plan}
@@ -779,13 +806,12 @@ of 0 says nothing; it is not used in E1.
 \begin{plan}
 \item Main figure, Fig.~\ref{fig:main}. Its caption was fixed in the proposal before any
   data existed.
-\item Decided (Aman to confirm): panel (a) shows WPR, as captioned; panel (b) shows
+\item Decided: panel (a) shows WPR, as captioned; panel (b) shows
   wrongful payments per 100 tasks from the same runs. Four lines: \MA, \MC, \MB{} with
   challenges paying, and \MB{} with nobody challenging.
 \item The caption adds why the panel looks as it does. \MA, \MC{} and \MB{} (challenges
   paying) coincide at $(1-q)\,a$ by construction: they use the same judge, once per task,
-  with the same draws \TBD{Aman: confirm the runner gives every mechanism the same draws;
-  if not, write ``equal on average''}. The lines are flat because no agent reacts to $f$.
+  with the same draws, so they are equal run by run, not only on average. The lines are flat because no agent reacts to $f$.
   \MB{} with nobody challenging sits at $1-q$, not 1, because absent workers are never
   paid. There is no point at $f=0$, where WPR is $0/0$.
 \item What separates the mechanisms: HLR (\MA{} and \MC{} lose a share $b$ of honest work,
@@ -793,43 +819,116 @@ of 0 says nothing; it is not used in E1.
 \item At the measured level the wrongful payments stand for plausible-wrong work being
   paid (\judgeJunkPassed{} junk outputs passed in the calibration); the runner spreads them
   over both types, so they are not split by worker type or task family.
+\item Numbers: \resultEOne. WPR of \MA{} at share 0.2: \wprMeasured{} $\pm$
+  \wprMeasuredCI. Gas per settled task at share 0.2: \gasA{} (\MA), \gasC{} (\MC),
+  \gasBchallenged{} (\MB, challenges paying; \shareChallenged{} of its tasks challenged,
+  most of them correct work that the judge failed) and \gasB{} (\MB, nobody challenging).
+  Gas falls slightly as $f$ grows, because absent workers send fewer transactions.
+\item Across judge levels (Fig.~\ref{fig:judgelevels}): WPR and HLR of \MA{} and \MC{}
+  follow $a$ and $b$; \MB{} loses no honest work at any level, at a gas cost that rises
+  with the number of challenges.
 \end{plan}
 
 \begin{figure*}[t]
 \centering
-\placeholderbox{5cm}{Fig.~3, from \texttt{scripts/make\_figures.py} (PDF in \texttt{figures/}).}
+\includegraphics[width=\textwidth]{fig2_wrongful_vs_faulty.pdf}
+% The first three sentences are the caption fixed in proposal.md; the rest explains the
+% figure. The planned inset is drawn as panel (c).
 \caption{Wrongful-payment rate vs.\ share of faulty workers (0--50\%) for \nameA{} (\MA),
 \nameC{} (\MC) and \nameB{} (\MB) settlement. \nTasksPerRun{} tasks per point on a local
 Anvil chain with fixed seeds; mean and 95\% CI over \nSeeds{} seeds; verifier accuracy set
-to the rate measured for the LLM judge. Inset: gas per settled task.}
+to the rate measured for the LLM judge. (a) Wrongful-payment rate over all faulty tasks;
+(b) wrongful payments per 100 tasks; (c) gas per settled task, drawn as a side panel
+instead of an inset. No free riders; \MB's challenge is priced at the L2 gas price.
+\MA, \MC{} and \MB{} with paying challenges coincide in (a) and (b) because they ask the
+same judge once per task with the same draws; their lines are offset slightly to stay
+visible. The rates are flat because no agent reacts to the faulty share. \MB{} with nobody
+challenging stays at $1-q$, not 1, because absent workers are never paid. No point at 0\%,
+where the rate is $0/0$. At the measured level the wrongful payments stand for
+plausible-wrong work being paid; the judge passed none of the junk outputs.}
 \label{fig:main}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_e1_judge_levels.pdf}
+\caption{E1 at each judge level: wrongful-payment rate over all faulty tasks (top) and
+honest-loss rate (bottom) vs.\ share of faulty workers. Mean and 95\% CI over \nSeeds{}
+seeds of \nTasksPerRun{} tasks; no free riders; \MB's challenge priced at the L2 gas price.
+\MA, \MC{} and \MB{} with paying challenges coincide in the top row, and \MA{} and \MC{}
+in the bottom row, for the reason given under Fig.~\ref{fig:main}.}
+\label{fig:judgelevels}
 \end{figure*}
 
 \subsection{Cost and break-even task value (SQ1, E3)}
 \begin{plan}
-\item Table: gas per settled task by mechanism and by role (\gasA, \gasC, \gasB,
-  \gasBchallenged); blocks to finality (\blocksA, \blocksC, \blocksB).
-\item Figure: USD cost per settled task and break-even value vs.\ task value at L1 and L2;
-  where \MB's challenge stops paying (\challengePaysAbove).
-\item Break-even values: \breakEvenCLOne, \breakEvenCLTwo, \breakEvenBLOne, \breakEvenBLTwo.
+\item Table~\ref{tab:gasrole}: gas per settled task by mechanism and by role (\gasA,
+  \gasC, \gasB{} with nobody challenging, \gasBchallenged{} with challenges paying); blocks
+  to finality (\blocksA, \blocksC, \blocksB{} with challenges paying, \blocksBnone{} with
+  nobody challenging: \MB{} must wait out its challenge window before \texttt{finalize}).
+\item Fig.~\ref{fig:e3}: USD cost per settled task, \MB's WPR, and gas plus fee plus value
+  settled the wrong way vs.\ task value at L1 and L2; a challenge pays above
+  \challengePaysAbove. Below that nobody challenges and \MB{} pays every submitted faulty
+  task.
+\item Break-even values (Table~\ref{tab:breakeven}): \MC{} beats \MA{} \breakEvenCLOne{}
+  at L1 and \breakEvenCLTwo{} at L2, because without free riders it settles every task as
+  \MA{} does and costs more; \MB{} beats \MA{} above \breakEvenBLOne{} at L1 and
+  \breakEvenBLTwo{} at L2, the values above which a challenge pays.
 \end{plan}
+
+\begin{table*}[t]
+\caption{E1 at the measured judge level, faulty share 0.2: mean gas per settled task by
+role, total and blocks to finality (mean $\pm$ 95\% CI over \nSeeds{} seeds)}
+\label{tab:gasrole}
+\centering
+\footnotesize
+\input{tables/gas_by_role}
+\par\smallskip\footnotesize Means over all tasks, including those where a role sent
+nothing. Setup (deployment, mint, approvals: \setupGas{} gas per run) is excluded.
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_e3_task_value.pdf}
+\caption{E3: cost and outcome vs.\ task value at L1 (left, \gasPriceLOne{} gwei) and L2
+(right, Base, \gasPriceLTwo{} gwei), ETH US\$\ethUSD, snapshot of \snapshotDate. Faulty
+share 0.2, FAR = FRR = 0.10, no free riders; mean and 95\% CI over \nSeedsEThree{} seeds of
+\nTasksPerRun{} tasks. Top: gas cost per settled task. Middle: wrongful-payment rate over
+all faulty tasks. Bottom: gas plus \MC's fee plus task value settled the wrong way, per
+task; points measured, lines from the analytic model with the measured mean gas. Dotted:
+the value above which a challenge pays. The L2 cost leaves out the L1 data fee.}
+\label{fig:e3}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{E3: task value above which \MC{} or \MB{} beats \MA}
+\label{tab:breakeven}
+\centering
+\footnotesize
+\input{tables/e3_break_even}
+\par\smallskip\footnotesize From \texttt{model.break\_even\_value()} with the measured
+mean gas per task of E3. ``never'': the mechanism avoids no value settled the wrong way
+relative to \MA.
+\end{table*}
 
 \subsection{Free-riding requesters (E2)}
 \begin{plan}
-\item Figure: HLR vs.\ free-rider share for the three mechanisms: \resultETwo.
+\item Fig.~\ref{fig:e2}: HLR vs.\ free-rider share for the three mechanisms: \resultETwo.
+\item \MA's WPR falls as free riders grow, because a free rider refuses to pay anyone; this
+  is not a gain for honest workers.
+\item \MC{} and \MB{} give identical runs at every free-rider share: the requester has no
+  say in them.
 \end{plan}
 
-\subsection{Bounded autonomy (SQ3)}
-\begin{plan}
-\item \TBD{only if run}: loss with and without the guard per scenario (\guardLossWith{} vs.\
-  \guardLossWithout); gas overhead (\guardGasOverhead).
-\end{plan}
-
-\subsection{Public testnet replication}
-\begin{plan}
-\item \TBD{only if run}: Sepolia gas vs.\ Anvil gas; observed latency; kept separate from
-  local results.
-\end{plan}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_e2_free_riders.pdf}
+\caption{E2: honest-loss rate (a) and wrongful-payment rate over all faulty tasks (b) vs.\
+share of free-riding requesters. Faulty share 0.2, FAR = FRR = 0.10, 1~mUSD tasks, \MB's
+challenge priced at the L2 gas price; mean and 95\% CI over \nSeeds{} seeds. \MC{} and \MB{}
+coincide in (b).}
+\label{fig:e2}
+\end{figure}
 
 % ======================================================================
 \section{Discussion and Limitations}\label{sec:discussion}
@@ -842,6 +941,12 @@ to the rate measured for the LLM judge. Inset: gas per settled task.}
   (2) \MC{} tracks the judge's error rates at the price of a fee; (3) \MB{} works for
   valuable tasks but fails for micro-tasks, where a challenge costs more gas than it can
   recover. Negative results are reported as they are.
+\item Measured: (1) holds: \MA{} uses the least gas, and its HLR rises from
+  \hlrAnoFreeRiders{} to \hlrAhalfFreeRiders{} with free riders while \MC{} and \MB{} do
+  not move. (2) holds: \MC's rates equal the judge's in expectation, at about 10{,}000 gas
+  per task more than \MA{} plus the fee; without free riders it never pays off against
+  \MA. (3) holds, at much lower values than expected: \MB{} fails below
+  \challengePaysAbove{} and beats \MA{} above it.
 \item Guidance: which mechanism for which task value and which threat.
 \item Back to prior work: what changes when the verifier of \cite{hu2025insured} errs; the
   pay-on-receipt escrow of \cite{li2026clawcoin} is \MB{} when no challenge pays.
@@ -869,11 +974,12 @@ to the rate measured for the LLM judge. Inset: gas per settled task.}
   per contract, not per task (SRS FR-01 asked for per-task deadlines); no partial payment,
   one worker per task, one level of delegation; a test token (no fee-on-transfer or
   rebasing tokens).
-\item Chain: Anvil mines one block per transaction and has no mempool or latency; latency
-  comes only from the Sepolia replication \TBD{if run}; L2 cost ignores the L1 data fee;
-  prices come from one dated snapshot.
+\item Chain: Anvil mines one block per transaction and has no mempool or latency; the
+  Sepolia replication was not run, so no latency was measured; L2 cost ignores the L1 data
+  fee; prices come from one dated snapshot.
 \item Guard: bounds a loss but does not prevent it; limits fixed at deployment; it does not
-  post challenger bonds in \MB.
+  post challenger bonds in \MB. The compromise scenarios of SQ3 were not run; only the
+  guard's gas overhead was measured (\guardGasOverhead{} gas on \texttt{createTask}).
 \end{plan}
 
 % ======================================================================
