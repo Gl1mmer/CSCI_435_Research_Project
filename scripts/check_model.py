@@ -12,7 +12,8 @@
    checked again with simulate() over 400 other seeds: if the model's own simulation
    agrees with expected(), the case is sampling, not a bug.
 
-It also writes runs.csv and summary.csv (agentpay.metrics) into each folder.
+It also writes runs.csv, summary.csv (agentpay.metrics) and model_check.json, the counts
+printed below, into each folder.
 Exit code 1 if any check finds a bug.
 """
 
@@ -90,6 +91,12 @@ def check_folder(folder: Path) -> bool:
     share = outside / checked if checked else 0
     print(f"{folder.name}: {checked} means checked, {outside} outside their 95% interval ({share:.1%}), "
           f"{sampling} of them confirmed as sampling by simulate()")
+    # Kept next to the runs, so make_figures.py can put these counts into the paper.
+    summary_counts = {"runs": len(runs), "runs_differing_from_simulate": mismatched,
+                      "means_checked": checked, "means_outside_ci": outside, "confirmed_sampling": sampling}
+    with open(folder / "model_check.json", "w") as f:
+        json.dump(summary_counts, f, indent=2)
+        f.write("\n")
     return ok
 
 
