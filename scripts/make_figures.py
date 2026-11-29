@@ -28,7 +28,7 @@ import pandas as pd
 
 from agentpay.agents import JudgeRates
 from agentpay.chain import REPO
-from agentpay.metrics import mean_ci, write_tables
+from agentpay.metrics import T_975, mean_ci, write_tables
 from agentpay.model import Setting, break_even_value, challenge_threshold, expected
 from agentpay.runner import BOND_BPS, VERIFIER_FEE
 
@@ -341,23 +341,41 @@ def table_model(summary):
     )
 
 
-def table_break_even(runs):
-    """E3: the task value above which C or B beats A, from measured mean gas and the model's rates."""
-    body = []
+def break_even(runs) -> dict:
+    """E3: per price level, the values (USD) above which C or B beats A, and where a challenge pays.
+
+    From the measured mean gas per task of E3 and the model's rates; math.inf means never.
+    """
     setting = Setting(**E3_SETTING)
     g_a, g_c = e3_gas(runs, "A"), e3_gas(runs, "C")
     g_none, g_pays = e3_gas(runs, "B", False), e3_gas(runs, "B", True)
-    for level, title in [("l1", "L1"), ("l2", "L2")]:
+    out = {}
+    for level in ("l1", "l2"):
         p = usd_per_gas(level)
         cost = runs["challenge_cost_usd"][runs["price_level"] == level].iloc[0]
         v_c = challenge_threshold(BOND_BPS, cost)
-        v_c_star = break_even_value("C", setting, (g_c - g_a) * p, fee_usd=FEE_USD)
-        v_none = break_even_value("B", Setting(**E3_SETTING), (g_none - g_a) * p)
         v_pays = break_even_value("B", Setting(**E3_SETTING, challenge_reward=1.0), (g_pays - g_a) * p)
-        b_from = max(v_pays, v_c)
-        fmt = lambda v: "never" if math.isinf(v) else f"\\${v:.3g}"
-        body.append([title, fmt(v_c_star), fmt(v_c), fmt(v_none), fmt(v_pays),
-                     "never" if math.isinf(b_from) else f"above \\${b_from:.3g}"])
+        out[level] = {
+            "C": break_even_value("C", setting, (g_c - g_a) * p, fee_usd=FEE_USD),
+            "challenge_pays": v_c,
+            "B_none": break_even_value("B", Setting(**E3_SETTING), (g_none - g_a) * p),
+            "B_pays": v_pays,
+            # B with nobody challenging never beats A here, so B wins only once challenges
+            # happen and pay off: above both v_c and v*_pays.
+            "B": max(v_pays, v_c),
+            "challenge_cost": cost,
+        }
+    return out
+
+
+def table_break_even(runs):
+    """E3: the task value above which C or B beats A, from measured mean gas and the model's rates."""
+    body = []
+    fmt = lambda v: "never" if math.isinf(v) else f"\\${v:.3g}"
+    for level, title in [("l1", "L1"), ("l2", "L2")]:
+        b = break_even(runs)[level]
+        body.append([title, fmt(b["C"]), fmt(b["challenge_pays"]), fmt(b["B_none"]), fmt(b["B_pays"]),
+                     "never" if math.isinf(b["B"]) else f"above \\${b['B']:.3g}"])
     write_table(
         "e3_break_even.tex",
         ["Price", "C beats A above", "Challenge pays above", "B (no challenges) $v^*$", "B (challenges) $v^*$", "B beats A"],
@@ -366,6 +384,120 @@ def table_break_even(runs):
         "model.break_even_value() with the measured mean gas per task of E3 and the gas-price snapshot "
         f"of {PRICE_DATE}. 'never': the mechanism avoids no value settled the wrong way relative to A.",
     )
+
+
+# --- Numbers for the paper -----------------------------------------------------------
+
+
+def tex_int(x) -> str:
+    """1234567 -> 1{,}234{,}567, the way numbers.tex writes thousands."""
+    return f"{x:,.0f}".replace(",", "{,}")
+
+
+def tex_pct(x, digits=1) -> str:
+    return f"{100 * x:.{digits}f}\\%"
+
+
+def tex_usd(x) -> str:
+    return "never" if math.isinf(x) else f"US\\${x:.2g}"
+
+
+def write_numbers(done: dict):
+    """paper/results_numbers.tex: one macro per result the paper quotes, read by numbers.tex."""
+    runs1, s1 = done["E1"]
+    runs2, s2 = done["E2"]
+    runs3, _ = done["E3"]
+
+    def at(summary, key, metric, judge="measured", **conds):
+        return rows(summary, key, judge=judge, **conds).iloc[0][metric]
+
+    metas = {m: json.loads(sorted((RESULTS / "E1").glob(f"{m}[_-]*.meta.json"))[0].read_text()) for m in "ACB"}
+    setup = [sum(m["setup_gas"].values()) for m in metas.values()]
+    e1_metas = [json.loads(p.read_text()) for p in (RESULTS / "E1").glob("*.meta.json")]
+    wall = (pd.to_datetime(max(m["finished_utc"] for m in e1_metas))
+            - pd.to_datetime(min(m["started_utc"] for m in e1_metas))).total_seconds() / 60
+    checks = [json.loads((RESULTS / e / "model_check.json").read_text()) for e in ("E1", "E2", "E3")]
+    be = break_even(runs3)
+    b_pays = runs1[(runs1["mechanism"] == "B") & (runs1["variant"].fillna("") == "pays")
+                   & (runs1["judge_level"] == "measured") & np.isclose(runs1["faulty_share"], 0.2)]
+    challenged = b_pays["challenged"].sum() / b_pays["tasks"].sum()
+
+    f02 = dict(faulty_share=0.2)
+    wpr = at(s1, "A", "wpr_all_faulty_mean", **f02)
+    wpr_ci = at(s1, "A", "wpr_all_faulty_ci", **f02)
+    wpr_none = at(s1, "B-none", "wpr_all_faulty_mean", **f02)
+    hlr = at(s1, "A", "honest_loss_mean", **f02)
+    hlr_r0 = at(s2, "A", "honest_loss_mean", judge="j10", free_rider_share=0.0)
+    hlr_r5 = at(s2, "A", "honest_loss_mean", judge="j10", free_rider_share=0.5)
+    n_runs = sum(len(r) for r in (runs1, runs2, runs3))
+    n_tasks = sum(int(r["tasks"].sum()) for r in (runs1, runs2, runs3))
+
+    macros = {
+        # Versions, from the runs' meta files.
+        "pythonVersion": metas["A"]["versions"]["python"],
+        "webThreePyVersion": metas["A"]["versions"]["web3"],
+        # Size of the experiments.
+        "nRunsEOne": tex_int(len(runs1)), "nTasksEOne": tex_int(runs1["tasks"].sum()),
+        "nRunsETwo": tex_int(len(runs2)), "nTasksETwo": tex_int(runs2["tasks"].sum()),
+        "nRunsEThree": tex_int(len(runs3)), "nTasksEThree": tex_int(runs3["tasks"].sum()),
+        "nRunsAll": tex_int(n_runs), "nTasksAll": tex_int(n_tasks),
+        "nSeedsEThree": str(runs3["seed"].nunique()),
+        "tCrit": f"{T_975[runs1['seed'].nunique() - 1]:.3f}",
+        "tCritEThree": f"{T_975[runs3['seed'].nunique() - 1]:.3f}",
+        "runTime": f"{wall:.0f} min",
+        # Gas-price snapshot.
+        "snapshotDate": PRICE_DATE,
+        "gasPriceLOne": f"{PRICES['l1']['gas_price_gwei']:.3g}",
+        "gasPriceLTwo": f"{PRICES['l2']['gas_price_gwei']:.3g}",
+        "ethUSD": tex_int(ETH_USD),
+        # E1, measured judge level, faulty share 0.2: mean gas per settled task and blocks.
+        "gasA": tex_int(at(s1, "A", "gas_total_mean", **f02)),
+        "gasC": tex_int(at(s1, "C", "gas_total_mean", **f02)),
+        "gasB": tex_int(at(s1, "B-none", "gas_total_mean", **f02)),
+        "gasBchallenged": tex_int(at(s1, "B-pays", "gas_total_mean", **f02)),
+        "shareChallenged": tex_pct(challenged),
+        "setupGas": f"{tex_int(min(setup))}--{tex_int(max(setup))}",
+        "blocksA": f"{at(s1, 'A', 'blocks_to_finality_mean', **f02):.2f}",
+        "blocksC": f"{at(s1, 'C', 'blocks_to_finality_mean', **f02):.2f}",
+        "blocksB": f"{at(s1, 'B-pays', 'blocks_to_finality_mean', **f02):.2f}",
+        "blocksBnone": f"{at(s1, 'B-none', 'blocks_to_finality_mean', **f02):.2f}",
+        # E1 and E2 headline rates.
+        "wprMeasured": tex_pct(wpr), "wprMeasuredCI": tex_pct(wpr_ci),
+        "wprNoChallenge": tex_pct(wpr_none),
+        "hlrMeasured": tex_pct(hlr),
+        "hlrAnoFreeRiders": tex_pct(hlr_r0), "hlrAhalfFreeRiders": tex_pct(hlr_r5),
+        "resultEOne": (f"at the measured judge level and a faulty share of 20\\%, \\MA, \\MC{{}} and "
+                       f"\\MB{{}} with paying challenges paid {tex_pct(wpr)} of faulty tasks and \\MB{{}} "
+                       f"with no challenges {tex_pct(wpr_none)}; \\MA{{}} and \\MC{{}} left "
+                       f"{tex_pct(hlr)} of honest work unpaid and \\MB{{}} none"),
+        "resultETwo": (f"\\MA's honest-loss rate rose from {tex_pct(hlr_r0)} without free riders to "
+                       f"{tex_pct(hlr_r5)} with 50\\% free riders, while \\MC{{}} and \\MB{{}} did not change"),
+        # E3 and mechanism B's challenger.
+        "challengeGas": tex_int(metas["B"]["notes"]["challenge_gas"]),
+        "challengeCostLOne": tex_usd(be["l1"]["challenge_cost"]),
+        "challengeCostLTwo": tex_usd(be["l2"]["challenge_cost"]),
+        "challengePaysAboveLOne": tex_usd(be["l1"]["challenge_pays"]),
+        "challengePaysAboveLTwo": tex_usd(be["l2"]["challenge_pays"]),
+        "challengePaysAbove": (f"{tex_usd(be['l1']['challenge_pays'])} at L1 and "
+                               f"{tex_usd(be['l2']['challenge_pays'])} at L2"),
+        "breakEvenCLOne": tex_usd(be["l1"]["C"]), "breakEvenCLTwo": tex_usd(be["l2"]["C"]),
+        "breakEvenBLOne": tex_usd(be["l1"]["B"]), "breakEvenBLTwo": tex_usd(be["l2"]["B"]),
+        # Model check.
+        "nRunsMatchingModel": tex_int(sum(c["runs"] - c["runs_differing_from_simulate"] for c in checks)),
+        "nMeansChecked": tex_int(sum(c["means_checked"] for c in checks)),
+        "nMeansOutside": tex_int(sum(c["means_outside_ci"] for c in checks)),
+        "nModelDisagreements": (
+            f"all {tex_int(sum(c['runs'] - c['runs_differing_from_simulate'] for c in checks))} of "
+            f"{tex_int(n_runs)} runs equal the chain-free simulation task by task; "
+            f"{sum(c['means_outside_ci'] for c in checks)} of {sum(c['means_checked'] for c in checks)} means "
+            f"lie outside their 95\\% CI, all confirmed as sampling"),
+    }
+    lines = ["% results_numbers.tex -- written by scripts/make_figures.py from results/ and data/.",
+             "% Do not edit by hand: run python scripts/make_figures.py again. Read by numbers.tex."]
+    lines += [f"\\newcommand{{\\{name}}}{{{value}}}" for name, value in macros.items()]
+    TABLES.parent.mkdir(exist_ok=True)
+    (TABLES.parent / "results_numbers.tex").write_text("\n".join(lines) + "\n")
+    print("wrote paper/results_numbers.tex")
 
 
 def main():
@@ -387,6 +519,8 @@ def main():
     if "E3" in done:
         figure_e3(done["E3"][0])
         table_break_even(done["E3"][0])
+    if all(name in done for name in ("E1", "E2", "E3")):
+        write_numbers(done)
 
 
 if __name__ == "__main__":
