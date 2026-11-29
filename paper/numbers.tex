@@ -1,0 +1,145 @@
+% numbers.tex -- every number the paper uses, in one place.
+%
+% main.tex reads this file with \input{numbers}. Do not compile it on its own.
+%
+% Rules:
+%   * Write a number in the text through its macro (e.g. \nForgeTests), never by hand,
+%     so a changed result changes everywhere at once.
+%   * Each "known" macro names the repository file the value comes from.
+%   * Each "pending" macro prints a red [TBD: ...] until its value exists.
+%   * Every measured result is defined in results_numbers.tex, which
+%     scripts/make_figures.py writes from results/ and data/; it is read at the end of
+%     this file. Never define those macros here or edit that file by hand.
+%   * LaTeX macro names cannot contain digits, so "1" is spelled "One", "2" "Two", etc.
+
+% ======================================================================
+% Known now: design and testbed facts
+% ======================================================================
+
+% --- Toolchain (paper/method_notes.md, section 1; contracts/foundry.toml) ---
+\newcommand{\solcVersion}{0.8.30}
+\newcommand{\optimizerRuns}{200}
+\newcommand{\evmVersion}{cancun}
+\newcommand{\foundryVersion}{1.9.0}
+\newcommand{\ozVersion}{5.7.0}
+\newcommand{\forgeStdVersion}{1.17.0}
+\newcommand{\slitherVersion}{0.11.6}
+\newcommand{\anvilChainId}{31337}
+
+% --- Contracts (paper/method_notes.md, section 2) ---
+\newcommand{\nContracts}{6}
+\newcommand{\contractLines}{653}  % wc -l contracts/src/*.sol, comments included
+
+% --- Contract tests and static analysis (paper/method_notes.md, sections 7--8) ---
+\newcommand{\nForgeTests}{140}
+\newcommand{\nUnitTests}{119}
+\newcommand{\nFuzzTests}{18}
+\newcommand{\nInvariantSuites}{3}       % one per mechanism, as forge counts them
+\newcommand{\nInvariantProps}{3}        % properties checked in each suite
+\newcommand{\fuzzRuns}{500}
+\newcommand{\fuzzSeed}{\texttt{0x435}}
+\newcommand{\invariantRuns}{50}         % per mechanism
+\newcommand{\invariantDepth}{100}       % random calls per run
+\newcommand{\nSlitherResults}{18}       % all informational, all in OpenZeppelin code
+
+% --- Python tests (pytest from the repo root on branch runner at commit 8635bb3, with
+%     Foundry's build output present: 155 passed, 0 skipped). Run it again before
+%     submitting if the code changes. ---
+\newcommand{\nPyTestsPassed}{155}
+\newcommand{\nPyTestsSkipped}{0}        % the tests that need Foundry skip only without its build output
+
+% --- Contract parameters used by the runner (paper/method_notes.md, section 5;
+%     Deploy.s.sol defaults). Checked against the runs' meta.json files: every run used
+%     these values (src/agentpay/runner.py, docs/RUNNER.md). ---
+\newcommand{\tokenDecimals}{6}
+\newcommand{\windowBlocks}{5}           % accept, submit, review, challenge, arbiter
+\newcommand{\paymentUnits}{1{,}000{,}000}
+\newcommand{\paymentMUSD}{1}
+\newcommand{\verifierFeeUnits}{10{,}000}
+\newcommand{\verifierFeeMUSD}{0.01}
+\newcommand{\bondBps}{1{,}000}
+\newcommand{\bondPct}{10\%}
+
+% --- Agents (src/agentpay/agents.py, FAULT_MIX) ---
+\newcommand{\faultMixLazy}{0.34}
+\newcommand{\faultMixWrong}{0.33}
+\newcommand{\faultMixNoShow}{0.33}
+
+% --- Task set (src/agentpay/tasks.py, data/tasks.jsonl) ---
+\newcommand{\nTaskSet}{150}
+\newcommand{\nTaskFamilies}{5}
+\newcommand{\nTasksPerFamily}{30}
+\newcommand{\taskSeed}{435}
+\newcommand{\nJudgeCalls}{450}          % 150 tasks x 3 outputs
+
+% --- LLM judge calibration: the main judge (data/judge_rates.json; rates rounded to 3
+%     places). The Ollama version is in no data file: README.md ("LLM judge
+%     calibration") records it, by hand, from the terminal. ---
+\newcommand{\judgeModel}{\texttt{qwen2.5:7b}}
+\newcommand{\judgeModelID}{\texttt{845dbda0ea48}}   % model_digest
+\newcommand{\judgeBackend}{Ollama 0.40.19}
+\newcommand{\judgeDate}{2026-11-28}
+\newcommand{\judgeFRR}{0.373}
+\newcommand{\judgeFRRci}{[0.300, 0.453]}
+\newcommand{\judgeFARjunk}{0.000}
+\newcommand{\judgeFARjunkci}{[0.000, 0.025]}
+\newcommand{\judgeFARwrong}{0.580}
+\newcommand{\judgeFARwrongci}{[0.500, 0.656]}
+\newcommand{\judgeFARmixed}{0.286}                   % far_mixed, the FAR used in E1
+\newcommand{\judgeFARmixedci}{[0.241, 0.345]}        % at least 95%: 97.5% Wilson bounds, union bound
+\newcommand{\judgeCorrectPassed}{94}                 % of 150 correct outputs (counts)
+\newcommand{\judgeWrongPassed}{87}                   % of 150 plausible-wrong outputs
+\newcommand{\judgeJunkPassed}{0}                     % of 150 junk outputs
+
+% --- The first judge, kept as a negative result (data/judge_rates.llama3.2-3b.json) ---
+\newcommand{\judgeSmallModel}{\texttt{llama3.2:3b}}
+\newcommand{\judgeSmallModelID}{\texttt{a80c4f17acd5}}
+\newcommand{\judgeSmallFRR}{1.000}
+\newcommand{\judgeSmallFRRci}{[0.975, 1.000]}
+\newcommand{\judgeSmallFARjunk}{0.000}
+\newcommand{\judgeSmallFARjunkci}{[0.000, 0.025]}
+\newcommand{\judgeSmallFARwrong}{0.000}
+\newcommand{\judgeSmallFARwrongci}{[0.000, 0.025]}
+\newcommand{\judgeSmallFARmixed}{0.000}
+
+% --- Judge pilots (data/judge_cache.jsonl: the replies for the first task of each family) ---
+\newcommand{\nPilotTasks}{5}
+\newcommand{\nPilotCalls}{15}           % 5 tasks x 3 outputs
+\newcommand{\judgePilotPass}{8}         % qwen2.5:7b; llama3.2:3b failed all 15, in both pilots
+\newcommand{\judgePilotFail}{7}
+
+% --- Experiment design (proposal.md; SRS.md FR-10) ---
+\newcommand{\nMechanisms}{3}
+\newcommand{\nFaultyShares}{6}          % 0, 0.1, ..., 0.5
+\newcommand{\nJudgeLevels}{4}           % (0,0), (0.1,0.1), (0.25,0.25), measured
+\newcommand{\nSeeds}{10}
+\newcommand{\nTasksPerRun}{200}
+\newcommand{\nSepoliaPlanned}{30}       % tasks per mechanism, if the replication is run
+
+% --- From the literature (sources.md, item 1; Shen et al.) ---
+\newcommand{\medianAgentPaymentUSD}{0.0012}
+\newcommand{\pNinetyAgentPaymentUSD}{0.0057}
+\newcommand{\nSettlementsShen}{432{,}913}
+
+% ======================================================================
+% Pending: filled in when the measurements exist
+% ======================================================================
+
+% --- SQ3, BudgetGuard (only if run) ---
+\newcommand{\guardLossWithout}{\TBD{loss without guard}}
+\newcommand{\guardLossWith}{\TBD{loss with guard}}
+% Measured with contracts/script/gas_one_task.sh (README, "One task through each mechanism"):
+% createTask on escrow A through the guard vs. directly.
+\newcommand{\guardGasOverhead}{+33{,}508 (first task), +16{,}408 (later tasks)}
+
+% --- Replication (only if run) ---
+\newcommand{\nSepoliaTasks}{\TBD{Sepolia tasks run}}
+
+% --- Repository ---
+\newcommand{\repoURL}{\url{https://github.com/Gl1mmer/CSCI_435_Research_Project}}  % git remote
+\newcommand{\zenodoDOI}{\TBD{Zenodo DOI}}
+
+% ======================================================================
+% Measured results: written by scripts/make_figures.py
+% ======================================================================
+\input{results_numbers}

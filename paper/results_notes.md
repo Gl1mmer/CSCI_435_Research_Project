@@ -62,6 +62,14 @@ challenge, so nobody challenges.
   submit, so they are never paid, and that is why the rate is 0.67 and not 1.
 - The lines are flat: no agent reacts to the faulty share.
 - There is no point at share 0: no faulty tasks, so the rate is 0/0.
+- For the caption: at the measured level, the wrongful payments stand for
+  plausible-wrong work being paid.
+  - FAR 0.2857 is `far_mixed`, which blends the judge's 0.000 on junk with its 0.580 on
+    plausible-wrong outputs.
+  - In the calibration every wrong output the judge passed was plausible-wrong: 87 of
+    150. It passed 0 of 150 junk outputs (`data/judge_rates.json`, `counts`).
+  - The runner applies far_mixed to lazy and plausible-wrong workers alike, so only the
+    total over all faulty work is right in expectation. The split by type is not.
 
 **(b) Wrongful payments per 100 tasks**
 - These rise linearly with the share.
@@ -95,7 +103,7 @@ Faulty share 0.2, mean ± 95% CI:
 | 0 | 0.000 | 0.000 | 0 | 294,022 | 303,914 | 328,461 | 13.0% |
 | 0.10 | 0.058 ± 0.033 | 0.097 ± 0.015 | 0 | 293,884 | 303,774 | 333,552 | 19.6% |
 | 0.25 | 0.161 ± 0.036 | 0.257 ± 0.022 | 0 | 293,652 | 303,538 | 342,125 | 30.7% |
-| measured (0.286 / 0.373) | 0.187 ± 0.034 | 0.395 ± 0.026 | 0 | 293,429 | 303,311 | 350,463 | 41.4% |
+| measured (0.286 / 0.373) | 0.187 ± 0.034 | 0.395 ± 0.026 | 0 | 293,429 | 303,311 | 350,463 | 41.3% |
 
 B-none at share 0.2 has WPR 0.674 ± 0.056 at every judge level, because no judge is asked.
 
@@ -209,3 +217,10 @@ C also pays the verifier fee of US$0.01 on every task that reaches `attest`.
   payments must not be split by worker type or task family (`docs/AGENTS.md`).
 - Anvil has no mempool and no latency. Blocks to finality counts blocks, not time.
 - Not run: the Sepolia replication and the BudgetGuard compromise scenarios.
+- Not shown: the bond-aware challenger (`model.bond_aware_reward()`).
+  - Its decision depends on the task value through the bond, so it has no place in
+    Figure 2, where the value is fixed. In E3 it was left out for time.
+  - It needs no runs of its own. It makes one fixed decision per setting, so each of its
+    points equals either the B-pays or the B-none run of that setting.
+  - Every figure shows the basic challenger only, which challenges whenever the bond
+    exceeds its gas cost and ignores the risk of losing its own bond.
