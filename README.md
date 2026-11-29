@@ -368,7 +368,7 @@ python scripts/run_experiment.py --experiment smoke
 python scripts/check_model.py smoke
 ```
 
-This runs 24 runs of 20 tasks into `results/smoke/` (not tracked). It is a check of the
+This runs 24 runs of 200 tasks (seeds 0 and 1) into `results/smoke/` (not tracked). It is a check of the
 pipeline, not a result.
 
 ### The experiments

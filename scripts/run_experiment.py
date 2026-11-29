@@ -1,7 +1,7 @@
 """Run the runs of one experiment, several at a time, each on its own fresh Anvil.
 
     python scripts/run_experiment.py --experiment E1 --workers 4
-    python scripts/run_experiment.py --experiment smoke          # a small grid, about a minute
+    python scripts/run_experiment.py --experiment smoke          # a small grid, under a minute
     python scripts/run_experiment.py --experiment E1 --dry-run   # list the runs, run nothing
 
 Runs whose meta file already exists are skipped, so an interrupted experiment carries
@@ -169,14 +169,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--experiment", required=True, choices=["E1", "E2", "E3", "smoke"])
     parser.add_argument("--seeds", help="for example 0-9 or 0,1,2 (default: 0-9, E3 0-4, smoke 0-1)")
-    parser.add_argument("--tasks", type=int, help="tasks per run (default 200, smoke 20)")
+    parser.add_argument("--tasks", type=int, help="tasks per run (default 200)")
     parser.add_argument("--workers", type=int, default=4, help="runs at the same time, one Anvil each")
     parser.add_argument("--out", default=str(REPO / "results"), help="results folder")
     parser.add_argument("--dry-run", action="store_true", help="list the runs and stop")
     args = parser.parse_args()
 
     seeds = parse_seeds(args.seeds or DEFAULT_SEEDS[args.experiment])
-    n_tasks = args.tasks or (20 if args.experiment == "smoke" else 200)
+    n_tasks = args.tasks or 200
     out_dir = Path(args.out) / args.experiment
     runs = runs_for(args.experiment, seeds, n_tasks)
 
