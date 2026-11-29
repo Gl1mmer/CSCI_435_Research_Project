@@ -491,6 +491,7 @@ def write_numbers(done: dict):
             at(s1, "A", "far", **f02), at(s1, "A", "frr", **f02)))).wpr_all_faulty),
         "wrongHundredA": f"{100 * at(s1, 'A', 'wrongful_per_task_mean', faulty_share=0.5):.1f}",
         "wrongHundredBnone": f"{100 * at(s1, 'B-none', 'wrongful_per_task_mean', faulty_share=0.5):.1f}",
+        "wprAnoFreeRiders": tex_pct(at(s2, "A", "wpr_all_faulty_mean", judge="j10", free_rider_share=0.0)),
         "wprAhalfFreeRiders": tex_pct(at(s2, "A", "wpr_all_faulty_mean", judge="j10", free_rider_share=0.5)),
         "wprCfreeRiders": tex_pct(at(s2, "C", "wpr_all_faulty_mean", judge="j10", free_rider_share=0.5)),
         "costALOne": tex_usd(e3_gas(runs3, "A") * usd_per_gas("l1"), 3),
