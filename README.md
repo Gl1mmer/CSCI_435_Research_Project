@@ -40,7 +40,8 @@ The contracts, in `contracts/src/`:
 | `BudgetGuard.sol` | spending limits for the orchestrator (SQ3) |
 
 `docs/DESIGN.md` describes every function, event and parameter and explains how to call
-the contracts from Python.
+the contracts from Python. `docs/AGENTS.md` describes the agents, the analytic model, the
+task set and the LLM judge.
 
 ## Install
 
