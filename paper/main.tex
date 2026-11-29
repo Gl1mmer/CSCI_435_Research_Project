@@ -270,22 +270,10 @@ LLM-as-a-judge, gas cost
 \section{Method}\label{sec:method}
 
 \begin{plan}
-\item One paragraph overview of the testbed, pointing to Fig.~\ref{fig:arch}.
+\item One paragraph overview of the testbed.
 \item Write in the past tense, as done. Parts not run by the deadline are removed, not
   described as planned.
 \end{plan}
-
-\begin{figure}[t]
-\centering
-\placeholderbox{4.2cm}{Fig.~1 (TikZ or a script-made PDF): the testbed.\\[2pt]
-Offline: task set $\rightarrow$ LLM judge $\rightarrow$ cache $\rightarrow$
-\texttt{judge\_rates.json}.\\
-Online: runner $\rightarrow$ agents (\texttt{plan\_task}) $\rightarrow$ web3.py
-$\rightarrow$ Anvil (token, escrow \MA/\MC/\MB, BudgetGuard)
-$\rightarrow$ per-task CSV $\rightarrow$ metrics, model check, figures.}
-\caption{Testbed architecture. \TBD{caption}}
-\label{fig:arch}
-\end{figure}
 
 \subsection{Study design}\label{sec:design}
 \begin{plan}
@@ -334,7 +322,7 @@ LLM judge & \judgeModel{} via \judgeBackend \\
 \subsection{Task life-cycle}\label{sec:lifecycle}
 \begin{plan}
 \item States: Created $\rightarrow$ Accepted $\rightarrow$ Submitted $\rightarrow$ Paid or
-  Refunded; Disputed between Submitted and the end in \MB{} only (Fig.~\ref{fig:states}).
+  Refunded; Disputed between Submitted and the end in \MB{} only.
 \item The requester creates a task for one named worker and locks the payment. The worker
   accepts within the accept window and submits a 32-byte hash of its result within the
   submit window; the result stays off-chain.
@@ -344,16 +332,6 @@ LLM judge & \judgeModel{} via \judgeBackend \\
 \item The contract never sees whether a result is correct; ground truth exists only in the
   runner. Contrast with escrow on a proof of completion \cite{xu2026agent}.
 \end{plan}
-
-\begin{figure}[t]
-\centering
-\placeholderbox{3.2cm}{Fig.~2 (TikZ): state machine.\\[2pt]
-Created $\rightarrow$ Accepted $\rightarrow$ Submitted $\rightarrow$ \{Paid, Refunded\};\\
-Submitted $\rightarrow$ Disputed $\rightarrow$ \{Paid, Refunded\} in \MB{} only;\\
-timeout edges to Refunded (reclaim) and to Paid (claimAfterTimeout, finalize).}
-\caption{Task life-cycle shared by the three mechanisms. \TBD{caption}}
-\label{fig:states}
-\end{figure}
 
 \subsection{Settlement mechanisms}\label{sec:mechanisms}
 \begin{plan}
@@ -620,8 +598,8 @@ covers at least 95\%.
 \item \MB's regime depends on $v$ itself: \MB{} with nobody challenging beats \MA{} on
   $(v^{*}_{\mathrm{none}}, v_c]$, and \MB{} with challenges on
   $(\max(v^{*}_{\mathrm{pays}}, v_c), \infty)$ (\texttt{b\_beats\_a}).
-\item \TBD{team: include the L1 data fee in $\Delta C_X$ at L2, or not? The cost bullet
-  above ignores it}
+\item Decided: the L1 data fee is not included in $\Delta C_X$ at L2, as in the cost bullet
+  above; stated in the limitations.
 \end{plan}
 
 \subsection{Experimental design}\label{sec:experiments}
