@@ -361,7 +361,7 @@ def figure_states():
 
 
 def median_agent_payment() -> float:
-    """The median agent payment in USD, as numbers.tex records it from the literature."""
+    """The median x402 settlement in USD (Shen et al.), as numbers.tex records it from the literature."""
     text = (REPO / "paper" / "numbers.tex").read_text()
     return float(re.search(r"\\newcommand\{\\medianAgentPaymentUSD\}\{([0-9.]+)\}", text).group(1))
 
@@ -395,7 +395,7 @@ def figure_gas_sensitivity(runs3):
     ax.plot(gwei, v_star, "--", color=B_HUE, label="B with challenges would beat A")
     median = median_agent_payment()
     ax.axhline(median, color=MUTED, linewidth=0.9, linestyle=":")
-    ax.text(0.25, median * 1.3, f"median agent payment,\nUS${median}", fontsize=6.5, color=MUTED, va="bottom")
+    ax.text(0.25, median * 1.3, f"median x402 settlement,\nUS${median}", fontsize=6.5, color=MUTED, va="bottom")
     for level, name in (("l1", "L1"), ("l2", "L2")):
         g = PRICES[level]["gas_price_gwei"]
         ax.axvline(g, color="#bbbbbb", linewidth=0.8)
