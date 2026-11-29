@@ -125,15 +125,10 @@
 % Pending: filled in when the measurements exist
 % ======================================================================
 
-% --- SQ3, BudgetGuard (only if run) ---
-\newcommand{\guardLossWithout}{\TBD{loss without guard}}
-\newcommand{\guardLossWith}{\TBD{loss with guard}}
+% --- BudgetGuard gas overhead (SQ3 itself was deferred; no compromise scenarios run).
 % Measured with contracts/script/gas_one_task.sh (README, "One task through each mechanism"):
 % createTask on escrow A through the guard vs. directly.
 \newcommand{\guardGasOverhead}{+33{,}508 (first task), +16{,}408 (later tasks)}
-
-% --- Replication (only if run) ---
-\newcommand{\nSepoliaTasks}{\TBD{Sepolia tasks run}}
 
 % --- Repository ---
 \newcommand{\repoURL}{\url{https://github.com/Gl1mmer/CSCI_435_Research_Project}}  % git remote

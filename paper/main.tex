@@ -98,8 +98,7 @@ Astana, Kazakhstan\\
   (\judgeModel) on \nTaskSet{} tasks with known answers; an analytic model as a check.
 \item S5, results: \resultEOne; \resultETwo; gas per settled task \gasA{} (\MA),
   \gasC{} (\MC), \gasB{} (\MB); \MB{} beats \MA{} above a task value of \breakEvenBLTwo{}
-  at L2 and \breakEvenBLOne{} at L1, \MC{} never without free riders;
-  \TBD{SQ3 sentence, only if SQ3 is run}.
+  at L2 and \breakEvenBLOne{} at L1, \MC{} never without free riders.
 \item S6, implication: which mechanism fits which task value and which threat.
 \item S7: code, data and figures are public (\repoURL).
 \end{plan}
@@ -159,9 +158,9 @@ LLM-as-a-judge, gas cost
 \item \textbf{SQ2 (trust):} How do the wrongful-payment and honest-loss rates change with
   the share of faulty workers (0--50\%) and with verifier accuracy, when that accuracy is
   set to the error rates measured for a real LLM judge?
-\item \textbf{SQ3 (bounded autonomy):} How much loss from a compromised orchestrator does a
-  contract-level spending guard prevent, and at what gas overhead?
-  \TBD{keep SQ3 only if it is run}
+\item The proposal's third sub-question (SQ3, bounded autonomy: how much loss from a
+  compromised orchestrator a contract-level spending guard prevents) was deferred for lack
+  of time, as the proposal allows; say so in one sentence here.
 \end{plan}
 
 \planhead{P5 -- Approach in two or three sentences (summary of Section~\ref{sec:method})}
@@ -184,8 +183,6 @@ LLM-as-a-judge, gas cost
   riders.
 \item C4: a closed-form model of every rate, used as a correctness check
   (\nModelDisagreements).
-\item C5 (only if run): a contract-level spending guard bounds a compromised orchestrator's
-  loss: \guardLossWith{} instead of \guardLossWithout, at \guardGasOverhead{} gas.
 \end{plan}
 
 \planhead{P7 -- Organisation (one sentence)}
@@ -391,21 +388,6 @@ Payment & all & \paymentUnits{} units (\paymentMUSD{} mUSD), swept in E3 \\
 \end{tabular}
 \par\smallskip\footnotesize 1 mUSD $=10^{6}$ units. Every run used these values (its \texttt{meta.json}).
 \end{table}
-
-\subsection{Spending guard (SQ3)}\label{sec:guard}
-\begin{plan}
-\item \TBD{keep this subsection only if SQ3 is run}
-\item BudgetGuard holds the orchestrator's tokens, with an owner key and an orchestrator
-  key. A task is created only if the escrow is allowlisted, the task locks at most a
-  per-task cap, and the epoch's tasks lock at most the epoch budget. These are Gong's
-  spending cap, time limit and asset restriction \cite{gong2026a2a}.
-\item What counts is what leaves the guard (payment, plus the fee in \MC); refunds do not
-  restore budget within the epoch.
-\item Threat: a stolen or prompt-injected orchestrator key
-  \cite{greshake2023injection,debenedetti2024agentdojo,alqithami2026agents}. The guard bounds
-  the loss to one epoch budget per epoch; it does not prevent it.
-\item Compromise scenarios: \TBD{list the scripted scenarios}.
-\end{plan}
 
 \subsection{Agents and fault model}\label{sec:agents}
 \begin{plan}
@@ -913,7 +895,7 @@ coincide in (b).}
 
 \subsection{Discussion}
 \begin{plan}
-\item Answer the RQ, then SQ1--SQ3 in order, one paragraph each, each with its number.
+\item Answer the RQ, then SQ1 and SQ2 in order, one paragraph each, each with its number.
 \item The three expectations fixed in the proposal, each confirmed, refuted or partly
   confirmed: (1) \MA{} is cheapest but exposes honest workers to free-riding requesters;
   (2) \MC{} tracks the judge's error rates at the price of a fee; (3) \MB{} works for
@@ -955,9 +937,9 @@ coincide in (b).}
 \item Chain: Anvil mines one block per transaction and has no mempool or latency; the
   Sepolia replication was not run, so no latency was measured; L2 cost ignores the L1 data
   fee; prices come from one dated snapshot.
-\item Guard: bounds a loss but does not prevent it; limits fixed at deployment; it does not
-  post challenger bonds in \MB. The compromise scenarios of SQ3 were not run; only the
-  guard's gas overhead was measured (\guardGasOverhead{} gas on \texttt{createTask}).
+\item Scope: the proposal's SQ3 was deferred. The spending guard (BudgetGuard) is in the
+  repository and tested, but no compromise scenarios were run; only its gas overhead was
+  measured (\guardGasOverhead{} gas on \texttt{createTask}).
 \end{plan}
 
 % ======================================================================
