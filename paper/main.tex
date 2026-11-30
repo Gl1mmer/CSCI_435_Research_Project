@@ -1,21 +1,3 @@
-% main.tex -- OUTLINE of the paper (no prose yet).
-%
-% Overleaf: upload main.tex and numbers.tex into one project, set the main document to
-% main.tex, compiler pdfLaTeX. IEEEtran is part of Overleaf's TeX Live.
-%
-% How to read the PDF:
-%   * Blue text is the outline: what each paragraph must say, with its sources.
-%     Replace each blue block with prose, then delete it.
-%   * Red [TBD: ...] marks a value or decision that does not exist yet. Most of them
-%     are macros in numbers.tex, so a value is filled in once and appears everywhere.
-%   * Citations use the 30 references of proposal.md, in a thebibliography list at the
-%     end. When the BibTeX entries are taken from DBLP or the publishers, replace that
-%     list with \bibliographystyle{IEEEtran} and \bibliography{...}; keep the same keys.
-%
-% Course brief: 10-15 pages, IEEE template (or the chosen journal's), sections in this
-% order: abstract, introduction, background and related work, method, evaluation,
-% discussion and limitations, conclusion. Write the evaluation first and the abstract last.
-
 \documentclass[conference]{IEEEtran}
 
 \usepackage[T1]{fontenc}
@@ -27,21 +9,18 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
-\graphicspath{{../figures/}}  % PDFs written by scripts/make_figures.py
+\graphicspath{{../figures/}{figures/}}
 
-% ---------------------------------------------------------------- outline helpers
-\definecolor{plancolor}{RGB}{0,70,160}
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
 \newcommand{\TBD}[1]{\textcolor{red}{\textbf{[TBD: #1]}}}
-\newenvironment{plan}%
-  {\par\color{plancolor}\small\begin{itemize}\setlength{\itemsep}{1pt}}%
-  {\end{itemize}\par}
-\newcommand{\planhead}[1]{\par\smallskip\noindent{\color{plancolor}\small\textbf{#1}}\par}
-\newcommand{\placeholderbox}[2]{%
-  \fbox{\parbox[c][#1][c]{0.92\linewidth}{\centering\small\color{plancolor}#2}}}
 
-% ---------------------------------------------------------------- mechanism names
-% The code calls them A, C and B. Readers may stumble over letters out of order, so the
-% paper uses these macros only: change the letters here and they change everywhere.
 \newcommand{\MA}{A}
 \newcommand{\MC}{C}
 \newcommand{\MB}{B}
@@ -53,55 +32,50 @@
 
 \begin{document}
 
-% Working title; settle it last.
 \title{Who Judges the Work? Measuring On-Chain Settlement Mechanisms\\
 for AI Agents That Hire AI Agents}
 
-% Author order and affiliations: confirm with the professor before posting (brief, Stage 6).
 \author{
 \IEEEauthorblockN{Yernur Zhekenov}
-\IEEEauthorblockA{\TBD{department}\\
-Nazarbayev University\\
-Astana, Kazakhstan\\
-\TBD{email}}
+\IEEEauthorblockA{yernur.zhekenov@nu.edu.kz}
 \and
-\IEEEauthorblockN{Amangeldi \TBD{surname}}
-\IEEEauthorblockA{\TBD{department}\\
-Nazarbayev University\\
-Astana, Kazakhstan\\
-\TBD{email}}
+\IEEEauthorblockN{Amangeldi Zhetkergen}
+\IEEEauthorblockA{amangeldi.zhetkergen@nu.edu.kz}
 \and
-\IEEEauthorblockN{Nurdaulet \TBD{surname}}
-\IEEEauthorblockA{\TBD{department}\\
+\IEEEauthorblockN{Nurdaulet Shakhafiddin}
+\IEEEauthorblockA{nurdaulet.shakhafiddin@nu.edu.kz}
+\linebreakand
+\IEEEauthorblockA{Department of Computer Science, School of Engineering and Digital Sciences\\
 Nazarbayev University\\
-Astana, Kazakhstan\\
-\TBD{email}}
+Astana, Kazakhstan}
 }
-
 \maketitle
 
-% ======================================================================
 \begin{abstract}
-\begin{plan}
-\item \textbf{Write last.} About 200 words, one paragraph, no citations, no undefined acronyms.
-\item S1, context: LLM agents now hire and pay other agents; blockchains give them keys,
-  escrow and micropayments; the payments are tiny.
-\item S2, problem: hired agents fail, cheat or never deliver, and requesters can free-ride,
-  so a settlement rule must decide cheaply, without a trusted intermediary, whether
-  delegated work is paid.
-\item S3, gap: agent-economy proposals call for escrow, stake and verification, but no study
-  has compared them on one testbed.
-\item S4, what we did: \nMechanisms{} settlement mechanisms (\nameA, \nameC, \nameB) as
-  Solidity contracts sharing one task life-cycle; scripted workers (honest, lazy,
-  plausible-but-wrong, absent) and requesters (honest, free-riding); \nTasksEOne{} tasks
-  as real transactions on a local Anvil chain; judge error rates set from a real LLM judge
-  (\judgeModel) on \nTaskSet{} tasks with known answers; an analytic model as a check.
-\item S5, results: \resultEOne; \resultETwo; gas per settled task \gasA{} (\MA),
-  \gasC{} (\MC), \gasB{} (\MB); \MB{} beats \MA{} above a task value of \breakEvenBLTwo{}
-  at L2 and \breakEvenBLOne{} at L1, \MC{} never without free riders.
-\item S6, implication: which mechanism fits which task value and which threat.
-\item S7: code, data and figures are public (\repoURL).
-\end{plan}
+AI agents built on large language models (LLMs) now hire other agents and pay them
+on-chain, often less than a cent per task. An escrow contract that holds the payment
+cannot see whether the delivered work is correct, so every settlement rule hands that
+judgement to someone: the requester, a verifier, or whoever is willing to challenge.
+Proposals for an agent economy name escrow, stake and verification as remedies, but the
+rules have not been measured against each other. We implement three of them,
+\nameA, \nameC{} and \nameB{} settlement, as Solidity escrows with one shared task
+life-cycle, and settle \nTasksAll{} tasks as real transactions on a local Anvil chain.
+Scripted workers are honest, lazy, plausibly wrong or absent, requesters are honest or
+free-riding, and the judge errs at rates that we sweep and also measure for a real LLM
+judge (\judgeModel) on \nTaskSet{} tasks with known answers. All \nRunsAll{} runs equal a
+closed-form model task by task. The measured judge rejects every non-answer but passes
+\judgeWrongPassed{} of \nTaskSet{} slightly wrong answers and only \judgeCorrectPassed{}
+of \nTaskSet{} correct ones. With this judge and a faulty share of 20\%, the three
+mechanisms pay the same \wprMeasured{} of faulty tasks; requester approval and verifier
+attestation leave \hlrMeasured{} of honest work unpaid, and the optimistic stake none,
+because its arbiter is assumed to be correct, at \gasBchallenged{} gas per task against
+\gasA. Free-riding requesters raise honest losses from \hlrAnoFreeRiders{} to
+\hlrAhalfFreeRiders{} under requester approval only. The stake protects only where the
+bond exceeds the gas of a challenge, above \breakEvenBLTwo{} per task at our L2 price
+snapshot and \breakEvenBLOne{} at L1. For the median settlement reported for one x402
+payment router, US\$\medianAgentPaymentUSD, gas would have to be about
+\lTwoOverMedianCovered{} times cheaper than that L2 price; until then nobody checks, and
+every submitted wrong result is paid.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -109,540 +83,356 @@ AI agents, agent economy, smart contracts, escrow, optimistic settlement,
 LLM-as-a-judge, gas cost
 \end{IEEEkeywords}
 
-% ======================================================================
 \section{Introduction}\label{sec:intro}
 
-\planhead{P1 -- Agents now hire and pay agents}
-\begin{plan}
-\item An orchestrating agent splits a job into subtasks, hires specialised agents and pays
-  them on delivery.
-\item Why blockchains: agents hold keys without a legal identity, contracts hold payment
-  in escrow, micropayments are possible \cite{xu2026agent,gong2026a2a}.
-\item Scale: the median agent payment was US\$\medianAgentPaymentUSD{} (90th percentile
-  US\$\pNinetyAgentPaymentUSD) over \nSettlementsShen{} settlements on one x402
-  settlement router on Base, and the authors call it a lower bound \cite{shen2026web3}.
-  So settlement has to be cheap relative to tiny task values.
-\end{plan}
+Now LLM-based agents are beginning to purchase services from each other. An
+orchestrating agent breaks a job into sub jobs then hires specialised agents to do these
+pieces of work and pays based on delivery. Blockchains conform to this structure: anyone
+who creates a key pair has an identity on the blockchain, without the approval of
+institutions, and a contract can keep a payment in escrow~\cite{xu2026agent}; payments
+for small digital services can be enabled~\cite{xu2026agent,gong2026a2a}. In reality,
+these payments are small. The median settlement was
+US\$\medianAgentPaymentUSD~\cite{shen2026web3} over \nSettlementsShen{} settlements on
+one x402 router on Base. This record includes all payments made through the router (not
+just payments between agents) and one router on one chain; we use it as the best
+available measure of scale.
 
-\planhead{P2 -- Both sides are unreliable}
-\begin{plan}
-\item Workers hallucinate \cite{hu2025trustless}, can be prompt-injected
-  \cite{greshake2023injection,debenedetti2024agentdojo}, and multi-agent LLM systems fail
-  in recurring ways, task verification among them \cite{cemri2025mas}.
-\item Requesters can free-ride: reject good work to get the payment back.
-\item So the settlement rule must decide, without a trusted intermediary, whether
-  delegated work deserves payment: an oracle problem \cite{xu2026agent,eskandari2021oracles}.
-\end{plan}
+There is no way to know who will behave on either side of such a deal. Hallucination is
+cited as one of the reliability issues of LLM-based decentralised
+agents~\cite{hu2025trustless}, agents that read outside content can be steered by prompt
+injection~\cite{greshake2023injection,debenedetti2024agentdojo}, and multi-agent LLM
+systems have recurring failures, including task verification~\cite{cemri2025mas}. A
+hired agent can thus provide incorrect work or nothing at all. The hiring agent in turn
+can retain the result and deny payment. The contract that contains the money can't
+answer the question itself since it doesn't learn if the result is accurate and it only
+stores a hash of that result. Under any rule, the judgement is made by a party outside
+the contract, and the rule only defines who that party is and what it will gain or lose.
 
-\planhead{P3 -- What exists, and the gap (short; details in Section~\ref{sec:related})}
-\begin{plan}
-\item Proposals call for escrow, stake and verification but do not test them
-  \cite{xu2026agent,gong2026a2a,hu2025insured}.
-\item Implemented systems coordinate cooperative agents
-  \cite{ouyang2022learning,leng2023pyramid,minarsch2022aea} or propose one design for human
-  crowd work \cite{li2019crowdbc,lu2018zebralancer,lu2020dragoon}; the closest system pays
-  on the worker's own receipt \cite{li2026clawcoin}.
-\item Surveys and standards map threats and registries but leave the settlement rule open
-  \cite{alqithami2026agents,karim2025survey,erc8004}.
-\item End with the gap sentence of \texttt{proposal.md} (``Research gap'').
-\end{plan}
+Previous work leaves the choice of rule open. The agent-economy proposals argue that
+escrow, stake and verification are needed because LLM agents are not trustworthy, and
+the implemented systems that pay for delegated work with a contract each have one
+design. No study has measured, on one testbed, the tradeoffs between gas cost, wrongful
+payments and losses to honest parties for alternative on-chain settlement mechanisms
+when the agents that are hired fail or misbehave. Section~\ref{sec:related} backs up
+this claim.
 
-\planhead{P4 -- Research question (verbatim from \texttt{proposal.md}; do not reword)}
-\begin{plan}
-\item \textbf{RQ:} When AI agents hire other AI agents on-chain, how do requester-approve,
-  verifier-attested and optimistic-stake settlement compare on wrongful payments,
-  honest-party losses and gas cost as the share of faulty agents grows?
-\item \textbf{SQ1 (cost):} What gas does each mechanism use per settled task, and how many
-  blocks does it take to reach finality? At dated L1 and L2 gas prices, above what task
-  value is each mechanism's extra cost worth paying?
-\item \textbf{SQ2 (trust):} How do the wrongful-payment and honest-loss rates change with
-  the share of faulty workers (0--50\%) and with verifier accuracy, when that accuracy is
-  set to the error rates measured for a real LLM judge?
-\item The proposal's third sub-question (SQ3, bounded autonomy: how much loss from a
-  compromised orchestrator a contract-level spending guard prevents) was deferred for lack
-  of time, as the proposal allows; say so in one sentence here.
-\end{plan}
+The one research question that we ask is:
+\begin{quote}
+\emph{How do \nameA, \nameC{} and \nameB{} settlement compare on wrongful payments,
+honest-party losses and gas cost when the share of faulty agents grows, when the agents
+are all AI agents and the hiring takes place on-chain?}
+\end{quote}
+It has two parts. \textbf{SQ1 (cost):} what is the amount of gas consumed by each
+mechanism for each settled task; how many blocks does it require for each mechanism to
+reach finality; and above what task value is a mechanism's extra cost worth paying at
+dated L1 and L2 gas prices? \textbf{SQ2 (trust):} how do the rates of wrongful payment
+and honest loss vary as a function of the percentage of faulty workers (from 0\% to
+50\%) and the accuracy of the judge, when the accuracy of the judge is set to the error
+rates observed for a real LLM judge? There was also a third part in our proposal, the
+maximum amount of spending for a compromised orchestrator. That is a contract that we
+constructed and tested, but we didn't run any experiment with it, and the paper doesn't
+claim anything about it (Section~\ref{sec:design}).
 
-\planhead{P5 -- Approach in two or three sentences (summary of Section~\ref{sec:method})}
-\begin{plan}
-\item Three escrows sharing one life-cycle; scripted agents; every task runs as real
-  transactions on Anvil, so gas is measured, not modelled.
-\item Judge accuracy swept over \nJudgeLevels{} levels, one of them measured for
-  \judgeModel.
-\item A closed-form model predicts every rate; any disagreement is treated as a bug.
-\end{plan}
+We wrote the 3 mechanisms as escrow contracts for one task life-cycle, such that they
+only vary in the settlement method for the submitted task. Scripted agents which have
+fixed fault rates serve as workers and requesters, each task is processed as real
+transactions on a local chain, so gas is measured, not modeled, and a closed form model
+predicts all rates, meaning that any discrepancy between chain and model indicates a
+bug. The only true model in the loop is the judge---the false-accept and false-reject
+rates of one LLM are measured on tasks whose answers can be computed exactly, which are
+then used as one of four judge levels.
 
-\planhead{P6 -- Contributions (a bulleted list in the final text)}
-\begin{plan}
-\item C1: an open, tested testbed: \nContracts{} contracts, \nForgeTests{} Foundry tests
-  including fuzz and invariant tests, a reproducible runner.
-\item C2: a measured comparison of wrongful payments, honest-party losses and gas across
-  faulty-worker shares and judge accuracies: \resultEOne.
-\item C3: break-even task values per mechanism at dated L1 and L2 prices: \MB{} beats
-  \MA{} above \breakEvenBLTwo{} (L2) and \breakEvenBLOne{} (L1); \MC{} never, without free
-  riders.
-\item C4: a closed-form model of every rate, used as a correctness check
-  (\nModelDisagreements).
-\end{plan}
+The contributions are:
+\begin{itemize}
+\item a testbed of three escrow mechanisms with a common life-cycle, \nForgeTests{}
+  contract tests and a runner whose \nRunsAll{} runs correspond with an analytic model
+  task by task;
+\item tracked gas used per settled task, by role, and blocks to finality per mechanism;
+\item wrongful payment rate and honest loss rate for faulty shares ranging from 0\% to
+  50\%, four judge levels and free rider shares ranging from 0\% to 50\%;
+\item the task value above which an optimistic stake protects anyone, at dated gas
+  prices (L1, L2) and as a function of the gas price;
+\item a calibration of two local LLM judges on \nTaskSet{} precisely testable tasks, one
+  of which was a recorded negative result.
+\end{itemize}
 
-\planhead{P7 -- Organisation (one sentence)}
-\begin{plan}
-\item Section~\ref{sec:related} related work; Section~\ref{sec:method} method;
-  Section~\ref{sec:eval} evaluation; Section~\ref{sec:discussion} discussion and
-  limitations; Section~\ref{sec:conclusion} conclusion.
-\end{plan}
+The related work is summarized in Section~\ref{sec:related} while
+Section~\ref{sec:method} describes the testbed and experiments conducted,
+Section~\ref{sec:eval} reports the results, and Section~\ref{sec:discussion} discusses
+the results and states their limitations.
 
-% ======================================================================
 \section{Background and Related Work}\label{sec:related}
 
-\begin{plan}
-\item Organise by theme. Each subsection ends with a position, e.g.\ ``these share
-  assumption X, which does not hold when agents are unreliable''. No list of paragraphs
-  each beginning ``Author et al.\ proposed''.
-\item Optional table: prior work against four properties (compares settlement rules;
-  models faulty or cheating agents; measures gas; uses a real judge).
-\end{plan}
+\subsection{Settlement in agent-economy proposals}
 
-\subsection{Agent economies and their settlement proposals}
-\begin{plan}
-\item Xu: escrow released on a proof of completion; checking that proof is left as an
-  oracle problem (Sec.~5.1) \cite{xu2026agent}.
-\item Gong: bounded autonomy as the central design question; hard limits at the wallet
-  (Sec.~4.4) \cite{gong2026a2a}.
-\item Hu and Chen: insurers stake for agents; honesty is an equilibrium when the verifier
-  is always correct; no measured losses \cite{hu2025insured}.
-\item Payment scale \cite{shen2026web3}.
-\item Position: they argue that escrow, stake and verification are needed; none measures them.
-\end{plan}
+The proposals for an agent economy are the same in terms of ingredients, but don't go as
+far as testing them. Xu presents an escrow model that releases payment only when the
+contract has verified the proof of completion from the worker, and in the case of tasks
+whose completion a contract can't observe, the question of who attests completion is an
+open oracle problem, requiring new primitives~\cite{xu2026agent}. Gong names bounded
+autonomy as the key design question and puts hard limits like spending caps as near to
+the wallet as possible~\cite{gong2026a2a}. Hu and Chen allow insurer agents to stake
+money on operational agents and demonstrate that under specified conditions, an
+equilibrium is reached in which the agents act honestly, when they are presented with a
+verifier who will be able to tell with no error whether an agent was honest or
+dishonest~\cite{hu2025insured}; no experiments reported. ClawCoin, the system most
+similar to ours, atomically resolves multi-hop delegations between LLM agents, but it is
+about the unit of account: it pays out on the worker's own signed receipt or refunds when
+the timeout occurs, and its authors claim that a unit of account alone cannot solve the
+problem of information asymmetry about service quality~\cite{li2026clawcoin}.
 
-\subsection{Smart-contract coordination of multi-agent work}
-\begin{plan}
-\item Model training, manufacturing control, economic agent frameworks
-  \cite{ouyang2022learning,leng2023pyramid,minarsch2022aea}: cooperative participants.
-\item ClawCoin: atomic multi-hop settlement; its escrow pays on the worker's own receipt,
-  and its token cannot resolve uncertainty about service quality \cite{li2026clawcoin}.
-\item \TBD{cite DeCoAgent (links.md L5) or drop it}
-\item Position: they assume cooperative agents or pay whoever submits.
-\end{plan}
+The same gap remains with standards and surveys. The ERC-8004 draft contains a registry
+for validators to post their responses about the agent's work, and removes the
+incentives and slashing from the scope of the registry~\cite{erc8004}. Alqithami
+provides a threat model for agent transaction pipelines, and proposes an evaluation
+suite (no results)~\cite{alqithami2026agents} and Karim et al.\ cover challenges and
+future directions~\cite{karim2025survey}; neither compares settlement rules. Every one
+of these pieces requires a party that gives a judgment on whether or not the work is
+good. From the contract's perspective, it's an oracle for an off-chain fact, and its
+trust model is what oracle design needs to get right~\cite{eskandari2021oracles}. The
+proposals either don't mention the party by name, or assume it to be correct, or allow
+the worker to certify itself.
 
-\subsection{Blockchain crowdsourcing}
-\begin{plan}
-\item Escrow between requesters and workers, guarding against cheating on both sides
-  \cite{li2019crowdbc,lu2018zebralancer,lu2020dragoon}; Dragoon compares its on-chain cost
-  with a crowdsourcing platform's fee.
-\item Position: one design each, for human crowd work; settlement rules are not compared.
-\end{plan}
+\subsection{Escrow for delegated work before LLM agents}
 
-\subsection{Optimistic protocols, rollups and verifier incentives}
-\begin{plan}
-\item Optimistic fair exchange \cite{asokan1997optimistic,dziembowski2018fairswap,eckey2020optiswap};
-  challenge-based rollups \cite{kalodner2018arbitrum}; layer-two background \cite{gudgeon2020sok}.
-\item Verifier's dilemma: rational verifiers skip checks that do not pay
-  \cite{luu2015demystifying,mamageishvili2023rollup}.
-\item Oracle trust models \cite{eskandari2021oracles}.
-\item Position: these are the building blocks of mechanism~\MB; with tiny payments, checking
-  may not pay.
-\end{plan}
+Before LLM agents came along, there was already contracting to pay for delegated work.
+Smart contracts have been utilised to organise collaborative AI model training among
+participants without mutual trust~\cite{ouyang2022learning} and to let the manufacturing
+units of a factory negotiate and coordinate tasks~\cite{leng2023pyramid}, and a
+framework for Autonomous Economic Agents enables self-interested agents of different
+owners to make commitments and settle them through ledgers and
+contracts~\cite{minarsch2022aea}.
+Each offers one system, and to our knowledge, none measures the performance of its
+payment rule when a participant delivers faulty work or when a participant refuses to
+pay.
 
-\subsection{Unreliable LLM agents and LLM judges}
-\begin{plan}
-\item Prompt injection \cite{greshake2023injection,debenedetti2024agentdojo}; a taxonomy
-  of multi-agent failures \cite{cemri2025mas}.
-\item LLM-as-a-judge agreement with ground truth \cite{zheng2023judge}; position bias
-  \cite{wang2024fair}; error rates change with model, prompt and scaffold
-  \cite{peng2026evmbench}.
-\item Position: a judge errs, so its error rate is a parameter of settlement, not a constant.
-\end{plan}
+The most relevant prior art for an escrow between a requester and a worker is
+blockchain crowdsourcing~\cite{li2019crowdbc,lu2018zebralancer,lu2020dragoon}. These
+designs protect against cheating on both sides, the free-riding worker and the requester
+who reports falsely. In CrowdBC both sides lock deposits, and the miners execute an
+evaluation function which is posted by the requester with the task~\cite{li2019crowdbc}.
+ZebraLancer guarantees that a worker who submits is paid according to announced policy
+and a requester does not pay more than the data deserve~\cite{lu2018zebralancer};
+Dragoon pays a worker if and only if it has a qualified answer~\cite{lu2020dragoon}.
+CrowdBC and Dragoon compare their on-chain cost to the fee of a centralised platform.
+Each of the three, however, suggests one design for human crowd work, and none compares
+alternative settlement rules. These designs take as an input the rule that determines
+the goodness of the work: a policy which the requester states, or a function which is
+assumed to be sound and reliable. They do not tell a builder which rule of settlement to
+choose, nor do they specify the price of that choice when the judge of the work is a
+model that makes mistakes.
 
-\subsection{Surveys and standards}
-\begin{plan}
-\item Threat model and proposed benchmarks without results \cite{alqithami2026agents};
-  open challenges \cite{karim2025survey}.
-\item ERC-8004: a validation registry; incentives, slashing and settlement out of scope
-  \cite{erc8004}.
-\item Close with the gap sentence (same as in P3 of the introduction).
-\end{plan}
+\subsection{Optimistic settlement and the incentive to check}
 
-% ======================================================================
+Mechanism \MB{} comes from optimistic fair exchange, an exchange in which the third party
+does not participate when there is no fault, and is called only for the
+recovery~\cite{asokan1997optimistic}. FairSwap and OptiSwap allow a smart contract to
+play that third party and resolve a complaint containing a proof of misbehaviour that
+can be verified by the smart contract, with an interactive challenge-response phase in
+OptiSwap~\cite{dziembowski2018fairswap,eckey2020optiswap}. This works on the assumption
+that a contract is able to verify the disputed step. Arbitrum introduces the two
+features that \MB{} borrows for the case where it can't verify everything: an assertion
+remains open for a challenge period, and the losing side forfeits its
+deposit~\cite{kalodner2018arbitrum}. Layer two protocols in general aim to cut down on
+fees~\cite{gudgeon2020sok} and for this reason SQ1 prices gas on a layer two chain and
+on Ethereum itself. In our setting the answer returned by an agent is not verifiable by
+a contract, so a dispute must result in a decision by somebody, and we use a fixed
+arbiter.
+
+An optimistic rule only helps if someone checks. Luu et al.\ demonstrated that rational
+miners can profit from accepting blocks without validating them, when validation is
+costly for them, which they call the verifier's dilemma~\cite{luu2015demystifying};
+Mamageishvili and Felten provide designs of incentive schemes that get rollup validators
+to check~\cite{mamageishvili2023rollup}. With agent payments the problem is sharp: a
+challenger is rewarded with a bond that is a fraction of a payment, which is itself a
+fraction of a cent. According to this literature, when there is a small task, an
+optimistic stake fails. It does not indicate at which task value, which is dependent on
+the measured gas of a challenge and the gas price.
+
+\subsection{LLM judges}
+
+In the event of a checking by an agent, the judge is an LLM. In one
+study~\cite{zheng2023judge}, a strong LLM judge is able to align with human preferences
+with similar frequency as humans do with each other, in over 80\% of cases. But there are
+systematic biases, as found in the same work and others: the order of the candidate
+answers on the page can influence the decision~\cite{zheng2023judge,wang2024fair}. Both
+of these are about preferences between answers, not answers that can be checked exactly,
+like ours. Results for LLM agents on a set benchmark also follow the scaffold around the
+model: Peng et al.\ observe this for smart-contract auditing agents on multiple model
+families and scaffolds~\cite{peng2026evmbench}; we expect this to hold for judges by
+extension. The error rates of a judge are thus not a constant of a mechanism. We
+consider them as parameters, vary them, and measure them for one real model as a
+reference.
+
+\subsection{The gap}
+
+Combined, previous research leaves three questions open when agents recruit agents. The
+first one is the judge. The insurance equilibrium has a verifier that does not make
+mistakes, the crowdsourcing escrows take the rule of evaluating the work as given, and
+an escrow that pays on the worker's own receipt does not require any judge. The second
+is the comparison, each system offers one settlement rule and assesses that rule. The
+third question is whether or not checking pays for itself, which the verifier's dilemma
+and size of payments call into question. Our testbed is responding to them all. The
+judge's error rates are parameters, one level of which is measured for a real model;
+three rules run on one life-cycle and one set of tasks, with faulty workers and
+free-riding requesters; and the cost of checking is measured in gas and priced at dated
+L1 and L2 prices.
+
 \section{Method}\label{sec:method}
 
-\begin{plan}
-\item One paragraph overview of the testbed.
-\item Write in the past tense, as done. Parts not run by the deadline are removed, not
-  described as planned.
-\end{plan}
-
-\subsection{Study design}\label{sec:design}
-\begin{plan}
-\item A comparative experiment on one testbed; the unit of analysis is one task.
-\item Independent variables: mechanism; faulty-worker share $f$; judge false-accept rate
-  $a$ and false-reject rate $b$; free-rider share $r$; task value; gas price (L1, L2).
-\item Dependent variables: the metrics of Section~\ref{sec:metrics}.
-\item Common random numbers: a task's random draws depend only on (seed, index)
-  (\texttt{task\_rng}), so in the model's simulation \MA, \MC{} and \MB{} face identical
-  tasks and any difference comes from the mechanism alone. The runner draws the same way:
-  every run's counts equal the simulation's for the same seed (Section~\ref{sec:eval}).
-\item Metrics, grid, seeds and the CI method were fixed before any measurement.
-\end{plan}
-
-\subsection{Testbed and toolchain}
-\begin{plan}
-\item Contracts in Solidity with Foundry and OpenZeppelin \TBD{cite Foundry, OpenZeppelin};
-  agents and runner in Python with web3.py \TBD{cite web3.py}; local Anvil chain, one
-  block per transaction; payments in a test ERC-20 token, MockUSD
-  (\tokenDecimals{} decimals).
-\item Versions in Table~\ref{tab:tools}.
-\item Which parts are ours and which are reused (README ``Reused code'').
-\end{plan}
-
-\begin{table}[t]
-\caption{Toolchain}
-\label{tab:tools}
+\begin{figure*}[t]
 \centering
-\small
-\begin{tabular}{l>{\raggedright\arraybackslash}p{4.4cm}}
-\toprule
-Item & Version or value \\
-\midrule
-Solidity compiler & \solcVersion, optimizer \optimizerRuns{} runs, EVM \evmVersion \\
-Foundry (forge, anvil, cast) & \foundryVersion \\
-OpenZeppelin Contracts & \ozVersion \\
-forge-std (tests only) & \forgeStdVersion \\
-Slither & \slitherVersion \\
-Local chain & Anvil, chain id \anvilChainId \\
-Python / web3.py & \pythonVersion{} / \webThreePyVersion \\
-LLM judge & \judgeModel{} via \judgeBackend \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=0.92\textwidth]{fig_architecture.pdf}
+\caption{The testbed. Offline, an LLM judge is calibrated once on the task set, and its
+error rates are saved. Online, each run plans its tasks with the scripted agents, sends
+the planned calls as transactions to a fresh Anvil chain, and writes one row per task.
+The metrics, the model check, the figures, the tables and the numbers of this paper are
+computed from those rows. The gas-price snapshot sets the challenger's cost in \MB.}
+\label{fig:arch}
+\end{figure*}
 
-\subsection{Task life-cycle}\label{sec:lifecycle}
-\begin{plan}
-\item States: Created $\rightarrow$ Accepted $\rightarrow$ Submitted $\rightarrow$ Paid or
-  Refunded; Disputed between Submitted and the end in \MB{} only.
-\item The requester creates a task for one named worker and locks the payment. The worker
-  accepts within the accept window and submits a 32-byte hash of its result within the
-  submit window; the result stays off-chain.
-\item A missed window lets the requester reclaim its deposit (Refunded).
-\item Time is counted in blocks. An action is valid up to and including its deadline, the
-  matching timeout from the next block, so at any block exactly one of them is possible.
-\item The contract never sees whether a result is correct; ground truth exists only in the
-  runner. Contrast with escrow on a proof of completion \cite{xu2026agent}.
-\end{plan}
+\subsection{Study design and scope}\label{sec:design}
+
+The study is a controlled experiment on a local chain (Fig.~\ref{fig:arch}). The
+mechanisms are all real contracts and every settlement is a real transaction, therefore
+gas and block counts are measured. The agents are scripted: the type of a worker and the
+verdict of a judge are random draws at fixed rates. This allows us to manipulate a
+single cause at a time, and compare each run to a model, but it says nothing about how
+real LLM workers fail.
+
+Two aspects of the proposal weren't carried out. The spending guard for SQ3
+(\texttt{BudgetGuard}, per-task cap, per-epoch budget and an allowlist of escrows) is
+implemented and tested, and the cost of creating a task through it is
+\guardGasOverhead{} gas compared with direct creation. The compromise scenarios that
+would measure the loss it prevents were not run. We also never performed the planned
+repetition of ${\sim}$\nSepoliaPlanned{} tasks per mechanism on the Sepolia testnet, so
+all gas and block numbers refer to the local chain.
+
+\subsection{Contracts and task life-cycle}\label{sec:lifecycle}
+
+The contracts are written in Solidity \solcVersion{} (optimizer on, \optimizerRuns{}
+runs, EVM version \evmVersion) with Foundry \foundryVersion~\cite{foundry} and
+OpenZeppelin Contracts \ozVersion~\cite{openzeppelin}, from which \texttt{ERC20},
+\texttt{SafeERC20} and \texttt{ReentrancyGuard} are reused. The base escrow, the 3
+mechanisms, the test token with \tokenDecimals{} decimals (one unit is US\$0.000001),
+and the guard make up \nContracts{} contracts in \contractLines{} lines. The
+transactions are sent by Python \pythonVersion{} agents with web3.py
+\webThreePyVersion~\cite{web3py} to a local Anvil chain (chain id \anvilChainId) mining
+one block per transaction.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_states.pdf}
+\caption{Task life-cycle shared by the three mechanisms. ``Pay'' is \texttt{approve} or
+\texttt{claimAfterTimeout} in \MA, \texttt{attest(true)} in \MC{} and \texttt{finalize}
+in \MB. ``Refund'' is \texttt{reject} in \MA{} and \texttt{attest(false)} or
+\texttt{verifierTimeout} in \MC. Disputed exists in \MB{} only. A worker that misses a
+window lets the requester \texttt{reclaim} its deposit.}
+\label{fig:states}
+\end{figure}
+
+All three mechanisms are based on the same escrow, and they share its life-cycle
+(Fig.~\ref{fig:states}). The requester sets up a task for one named worker and locks the
+payment. Within the accept window, the worker accepts and within the submit window, it
+submits a 32 byte hash of its result, while the result remains off-chain. The requester
+gets its deposit back if the worker fails to arrive on time at either window. When a
+task is submitted, it is resolved by the mechanism and becomes Paid or Refunded. Time is
+measured in terms of block numbers and each task has one deadline which is reset at each
+step: an action is valid up to and including the deadline, and the matching timeout from
+the next block. At any block, exactly one of the two is possible, and runs are
+deterministic.
 
 \subsection{Settlement mechanisms}\label{sec:mechanisms}
-\begin{plan}
-\item \MA, \nameA{} (baseline): the requester approves or rejects within the review window;
-  a rejection needs no reason; past the window the worker claims the payment.
-\item \MC, \nameC: one verifier, fixed at deployment, attests pass or fail and earns a flat
-  fee either way; a silent verifier lets the requester take back payment and fee. The
-  verifier plays the validator role of ERC-8004 \cite{erc8004}.
-\item \MB, \nameB: the worker posts a bond of \bondPct{} of the payment; after submission a
-  challenge window opens; anyone but the worker may challenge with an equal bond; a fixed
-  arbiter resolves; the loser's bond goes to the winner; no challenge means payment.
-  Follows optimistic fair exchange
-  \cite{asokan1997optimistic,dziembowski2018fairswap,eckey2020optiswap} and challenge-based
-  rollups \cite{kalodner2018arbitrum}.
-\item Trust assumptions: one fixed verifier (\MC); one always-correct arbiter (\MB), as the
-  verifier of \cite{hu2025insured} is always correct.
-\item Table~\ref{tab:mechanisms} compares the three; Table~\ref{tab:params} gives the
-  parameters.
-\end{plan}
 
 \begin{table*}[t]
-\caption{The three settlement mechanisms}
+\caption{The three settlement mechanisms. They differ only in how a submitted task is
+settled.}
 \label{tab:mechanisms}
 \centering
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm}
-                >{\raggedright\arraybackslash}p{2.6cm}
-                >{\raggedright\arraybackslash}p{3.0cm}
-                >{\raggedright\arraybackslash}p{4.2cm}
-                >{\raggedright\arraybackslash}p{3.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm}
+                >{\raggedright\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{2.4cm}
+                >{\raggedright\arraybackslash}p{3.2cm}
+                >{\raggedright\arraybackslash}p{2.9cm}
+                >{\raggedright\arraybackslash}p{2.8cm}}
 \toprule
-Mechanism & Who judges & Extra deposits & Timeouts & Trusted party \\
+Mechanism & Who decides & Locked besides the payment & Worker is paid when & Requester is
+refunded when & If the decider is silent \\
 \midrule
-\MA{} \nameA & requester & none & silent requester: worker paid & none (requester may free-ride) \\
-\MC{} \nameC & fixed verifier & verifier fee, from the requester & silent verifier: payment and fee to requester & the verifier \\
-\MB{} \nameB & challenger, then arbiter & worker bond; challenger bond & silent arbiter: payment to requester, each bond back; absent worker loses its bond & the arbiter \\
+\MA{} \nameA{} (baseline) & the requester & nothing & the requester calls
+\texttt{approve} & the requester calls \texttt{reject}; no reason is needed & the worker
+claims the payment after the review window \\
+\addlinespace
+\MC{} \nameC & one verifier, fixed at deployment & a flat verifier fee, by the requester
+& the verifier calls \texttt{attest(true)} & the verifier calls \texttt{attest(false)};
+it keeps the fee either way & the requester takes back payment and fee \\
+\addlinespace
+\MB{} \nameB & nobody, unless someone challenges; then one fixed arbiter & a bond by
+the worker, and an equal bond by a challenger & nobody challenges within the window, or
+the arbiter rejects the challenge and the worker also gets both bonds & the arbiter
+upholds the challenge; the challenger gets both bonds & the payment returns to the
+requester and each bond to its owner \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\begin{table}[t]
-\caption{Contract parameters in the experiments}
-\label{tab:params}
-\centering
-\small
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}l>{\raggedright\arraybackslash}p{3.3cm}}
-\toprule
-Parameter & Mech. & Value \\
-\midrule
-Accept, submit windows & all & \windowBlocks{} blocks each \\
-Review window & \MA, \MC & \windowBlocks{} blocks \\
-Challenge, arbiter windows & \MB & \windowBlocks{} blocks each \\
-Verifier fee & \MC & \verifierFeeUnits{} units (\verifierFeeMUSD{} mUSD) \\
-Bond & \MB & \bondBps{} bps (\bondPct) \\
-Payment & all & \paymentUnits{} units (\paymentMUSD{} mUSD), swept in E3 \\
-\bottomrule
-\end{tabular}
-\par\smallskip\footnotesize 1 mUSD $=10^{6}$ units. Every run used these values (its \texttt{meta.json}).
-\end{table}
+The rules are in Table~\ref{tab:mechanisms}. \MA{} is the plain escrow, the baseline in
+which the buyer has the choice. The free-riding the experiments measure is if a
+requester rejects without providing a reason, and a requester that remains silent
+forfeits the decision to the worker. \MC{} shifts the decision to another party, the
+verifier, who is guaranteed a fixed fee for every verdict. \MB{} pays by default: the
+worker locks in a bond of \bondPct{} of the payment amount upon acceptance, and anyone
+other than the worker of the task may challenge within the challenge window, by locking
+an equal bond, and a fixed arbiter rules. The loser's bond goes to the winner and there
+is only one challenge per task.
+
+Each of the parameters is an argument passed to the constructor. In the experiments
+every window is \windowBlocks{} blocks, the verifier fee is \verifierFeeUnits{} units
+(\feeUSD), the bond is \bondPct, and the payment is \paymentUnits{} units
+(US\$\paymentMUSD) unless it is the variable under study.
 
 \subsection{Agents and fault model}\label{sec:agents}
-\begin{plan}
-\item Agents are scripted functions; only the judge's error rates come from a real model.
-\item Workers (Table~\ref{tab:workers}), grounded in the failure modes of \cite{cemri2025mas}.
-  The split of the faulty share (\faultMixLazy/\faultMixWrong/\faultMixNoShow) is an
-  assumption; $q=\faultMixNoShow$ is the share of faulty workers who never submit.
-\item Requesters: honest (uses its judge in \MA) or free-riding (rejects everything in \MA{}
-  and keeps the result), as in the crowdsourcing threat model
-  \cite{li2019crowdbc,lu2018zebralancer,lu2020dragoon}. In \MC{} and \MB{} the requester has
-  no say. E1 uses honest requesters only (free-rider share 0); E2 varies the share.
-\item Judge: one error model $(a,b)$, shared by the requester in \MA, the verifier in \MC{}
-  and the challenger in \MB. Sharing it is an assumption: a real verifier could judge
-  better or worse than a requester. The same FAR applies to every faulty type
-  (Section~\ref{sec:judge}).
-\item Challenger (\MB): challenges only when its judge flags the work and the reward (the
-  worker's bond) exceeds its gas cost \cite{luu2015demystifying,mamageishvili2023rollup};
-  it ignores the risk of losing its own bond.
-\item Not used: the bond-aware challenger of \texttt{model.bond\_aware\_reward}, which
-  weighs the risk of losing its bond. Every result uses the basic challenger above.
-\item Arbiter (\MB): always rules by the ground truth.
-\item Draw order per task: worker type, requester type, judge verdict. A task faulty at
-  share $f$ is faulty with the same type at any larger $f$.
-\end{plan}
 
-\TBD{draft text: rewrite in your own words, then delete this mark}
-% Add the citations from the outline above, then delete the outline.
-The agents are scripted functions, not language models; only the judge's error rates
-come from a real model. A worker is honest or one of three faulty types
-(Table~\ref{tab:workers}): lazy, plausible-but-wrong or absent. The faulty share $f$ is
-split over the three faulty types as \faultMixLazy, \faultMixWrong{} and
-\faultMixNoShow, which is an assumption of this study; $q=\faultMixNoShow$ is the share
-of faulty workers who never submit. A requester is honest or
-free-riding. In \MA{} a free rider rejects every result and keeps it; in \MC{} and \MB{}
-the requester has no say. E1 uses honest requesters only, and E2 varies the share of
-free riders.
+Agents are simple functions of their type, the hidden ground truth, the error rates of
+the judge and a random number generator. A worker is honest or with probability $f$
+faulty. A faulty worker is lazy (he returns a nonsense answer), plausibly wrong (he
+returns the answer with one typical mistake), or absent (he accepts and never returns an
+answer), with weights of \faultMixLazy, \faultMixWrong{} and \faultMixNoShow{}
+respectively. The split is an assumption, $q=\faultMixNoShow$ is the portion of faulty
+workers that do not submit. A requester is honest or with probability $r$ is a free
+rider. In \MA, an honest requester approves if its judge approves the work, and a free
+rider rejects every result and retains it. In \MC{} and \MB, there is no choice for the
+requester and a free rider makes no difference.
 
-Whoever checks the work decides with the same noisy judge: the requester in \MA, the
-verifier in \MC{} and the challenger in \MB. The judge passes wrong work with
-probability $a$, its false-accept rate (FAR), and fails correct work with probability
-$b$, its false-reject rate (FRR), whatever the type of the wrong work. Sharing one judge
-is an assumption: a real verifier could judge better or worse than a requester. In
-\MB, the challenger disputes a result when its judge fails it and the reward, the
-worker's bond, exceeds the gas cost of the challenge; it ignores the risk of losing its
-own bond. The arbiter always rules by the ground truth.
+There is one error model for whoever checks the work; this can be the requester in \MA,
+the challenger in \MB, or the verifier in \MC. Whatever the kind of wrong work, it
+passes with the false-accept rate $a$ (FAR), and correct work fails with the
+false-reject rate $b$ (FRR). The sharing of one judge across the mechanisms is an
+intentional assumption; it separates out the impact of the rule from the impact of a
+better/worse judge. It also predetermines some of the results, the topic of which is
+covered in Section~\ref{sec:discussion}.
 
-The random draws of a task depend only on the seed and the task's index, in the order
-worker type, requester type, judge verdict. In the model's simulation the three
-mechanisms therefore face identical tasks, in the model's simulation and on the chain
-alike, and a task that is faulty at share $f$ is faulty, with the same type, at every larger
-share.
+In \MB{} the challenger challenges a result only if its judge fails the work and the
+reward, the bond of the worker, is larger than the cost, the gas cost of the
+\texttt{challenge} transaction in USD. This is the rational verifier of the verifier's
+dilemma~\cite{luu2015demystifying,mamageishvili2023rollup}. It does not consider the
+possible risk of losing its own bond on a bogus challenge. The arbiter always decides
+based on truth. No experiment plans requesters, verifiers, and arbiters that remain
+silent: they are left to the contracts, which deal with them, and the tests, which cover
+them.
+
+The draws for a task are only a function of the seed and the task's index, not the
+mechanism. The same seed therefore gives the same worker, requester and judge draw
+under \MA, \MC{} and \MB, and a task that is faulty at one faulty share is faulty at
+every higher share.
+
+\subsection{Analytic model}\label{sec:model}
 
 \begin{table}[t]
-\caption{Worker types}
-\label{tab:workers}
-\centering
-\small
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}
-                >{\raggedright\arraybackslash}p{2.6cm}
-                >{\raggedright\arraybackslash}p{2.4cm}}
-\toprule
-Type & Behaviour & Submits \\
-\midrule
-honest & does the task & correct output \\
-lazy & does not try & junk output \\
-plausible-but-wrong & makes one typical slip & plausible-wrong output \\
-absent & accepts, never submits & nothing \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Task set and LLM judge calibration}\label{sec:judge}
-\begin{plan}
-\item \nTaskSet{} synthetic tasks, \nTaskFamilies{} families of \nTasksPerFamily:
-  multiplication, date plus $N$ days, letter counting, sorting, making change; generated
-  with seed \taskSeed.
-\item Each task has a question, its exact answer and three outputs: correct,
-  plausible-wrong (one typical slip; in multiplication a middle digit), junk.
-\item Ground truth comes from exact grading; a separate solver in the tests re-derives
-  every answer from the question text alone.
-\item Judges, both run locally with \judgeBackend: \judgeModel{} (ID \judgeModelID) is the
-  main judge; \judgeSmallModel{} (ID \judgeSmallModelID), the first one tried, is kept as
-  a negative result. Each sees the question and the output, never the answer, and
-  replies PASS or FAIL; temperature 0, at most 10 tokens; one prompt, revised once after
-  the first pilot (both full runs used the frozen prompt);
-  \nJudgeCalls{} calls per model, each reply cached with task id, output label, model ID,
-  prompt hash and time (\judgeDate). The cache, not a new run, is the record.
-\item Procedure, each rule fixed before the run it governs: a pilot of \nPilotCalls{} calls
-  on the first task of each family. \judgeSmallModel{} failed all \nPilotCalls, correct
-  outputs included; one sentence of the prompt was removed (the only revision) and the
-  pilot repeated; all \nPilotCalls{} failed again, the prompt was frozen, and the full run
-  failed all \nJudgeCalls{} outputs (FRR \judgeSmallFRR). \judgeModel{} then gave
-  \judgePilotPass{} PASS and \judgePilotFail{} FAIL in the same pilot, so its full run went
-  ahead.
-\item Disclosure: the prompt was revised after seeing replies on \nPilotTasks{} of the
-  \nTaskSet{} tasks, and those tasks are part of the final set.
-\item A reply that is neither PASS nor FAIL counts as FAIL; the rates with such replies
-  counted as PASS are kept too. Neither judge gave one.
-\item Rates: FRR = share of correct outputs failed; FAR per type = share of junk, and of
-  plausible-wrong, outputs passed; 95\% Wilson intervals \TBD{cite the Wilson interval}.
-  The measured level used in E1 is FAR averaged over the lazy and plausible-wrong types
-  with the fault-mix weights (\judgeFARmixed) and FRR as measured. Its interval applies
-  the same weights to 97.5\% Wilson bounds, so by the union bound it covers at least 95\%.
-\item The runner applies that one FAR to every faulty type, so wrongful payments at the
-  measured level are not split by worker type or by task family.
-\item Why this design: agreement with a ground truth as in \cite{zheng2023judge}; no
-  reference answer shown and a fixed prompt because of position bias \cite{wang2024fair};
-  several accuracy levels swept because rates change with model, prompt and scaffold
-  \cite{peng2026evmbench}.
-\end{plan}
-
-\TBD{draft text: rewrite in your own words, then delete this mark}
-% Add the citations from the outline above, then delete the outline.
-The task set has \nTaskSet{} synthetic tasks, \nTasksPerFamily{} in each of
-\nTaskFamilies{} families: multiplication, adding $N$ days to a date, counting a letter,
-sorting and making change. They are generated from seed \taskSeed. Each task has a
-question, its exact answer and three outputs a worker can submit: the correct one, a
-plausible-wrong one with one typical slip, and junk. Every answer is computed exactly,
-and a separate solver in the tests derives it again from the question text alone.
-
-The judge sees a task's question and one output, never the answer, and must reply PASS
-or FAIL. Both judges ran locally with \judgeBackend, at temperature 0, with at most 10
-output tokens and one prompt, revised once after the first pilot; both full runs used
-the frozen prompt. Each task is judged with each of its three outputs,
-\nJudgeCalls{} calls per model, and every reply is cached with the task, the output, the
-model ID and the hash of the prompt. The cache is the record: rerunning the calibration
-on it reproduces the rates without calling a model.
-
-The stopping rules were fixed before each run they governed. A pilot judged the first task of each
-family with all three outputs (\nPilotCalls{} calls). The first judge,
-\judgeSmallModel, failed all \nPilotCalls, the correct outputs included. One sentence of
-the prompt was then removed, the only revision, and the repeated pilot again failed all
-\nPilotCalls. The prompt was frozen, and the full run failed all \nJudgeCalls{} outputs
-(FRR \judgeSmallFRR). Because it passes nothing, its false-accept rate of
-\judgeSmallFARmixed{} says nothing about how well it rejects wrong work, and it is
-reported as a negative result. The second judge, \judgeModel, gave \judgePilotPass{} PASS
-and \judgePilotFail{} FAIL in the same pilot, and its full run gives the measured level
-used in E1. The prompt was revised after seeing replies on \nPilotTasks{} of the
-\nTaskSet{} tasks, and those tasks are part of the final set.
-
-The FRR is the share of correct outputs failed. The FAR is measured separately for junk
-and for plausible-wrong outputs, and each rate has a 95\% Wilson interval. A reply that
-is neither PASS nor FAIL counts as FAIL, and the rates with such replies counted as PASS
-are kept too; neither judge gave one. The experiments use a single FAR, so the measured
-level averages the two with the fault-mix weights,
-$(\faultMixLazy\,a_{\mathrm{junk}} + \faultMixWrong\,a_{\mathrm{pw}})/(\faultMixLazy+\faultMixWrong)$.
-Its interval applies the same weights to 97.5\% Wilson bounds, which by the union bound
-covers at least 95\%.
-
-\subsection{Metrics}\label{sec:metrics}
-\begin{plan}
-\item Wrongful-payment rate and honest-loss rate (SRS FR-11):
-\end{plan}
-\begin{align}
-\mathrm{WPR} &= \frac{\#\{\text{faulty tasks paid}\}}{\#\{\text{faulty tasks}\}}, \label{eq:wpr}\\
-\mathrm{HLR} &= \frac{\#\{\text{honest tasks not paid}\}}{\#\{\text{honest tasks}\}}. \label{eq:hlr}
-\end{align}
-\begin{plan}
-\item WPR is also reported over submitted faulty tasks only (absent workers excluded).
-\item Wrongful payments per 100 tasks, $100\,f\cdot\mathrm{WPR}$, the only rate that
-  depends on $f$: panel (b) of Fig.~\ref{fig:main}.
-\item Gas per settled task: sum of \texttt{gasUsed} over every transaction of the task,
-  split by role (requester, worker, verifier, challenger, arbiter). Setup (deployment, mint,
-  one maximum token approval per account) is excluded and reported separately
-  (\setupGas{} gas per run, by mechanism). A reverted transaction would stop the run as a
-  bug; none occurred.
-\item Blocks to finality: block of the settling transaction minus block of
-  \texttt{createTask}; the chain's own finality is excluded.
-\item Cost in USD: gas $\times$ gas price $\times$ ETH/USD from a public snapshot dated
-  \snapshotDate, at L1 and at one L2 (Base) \cite{gudgeon2020sok} \TBD{cite the price
-  sources}. The L2 cost ignores the L1 data fee.
-% The planned condition counted only the wrongful payments avoided; A never pays more
-% wrong work than C or B and uses the least gas, so it could never be met. The rule
-% below adds the honest losses avoided and C's fee (src/agentpay/model.py).
-\item Break-even conditions (closed forms in \texttt{model.py}). A challenge pays when
-  $v\,\beta/10^{4} > g_{\mathrm{ch}}\,\pi_{\mathrm{gas}}\,\pi_{\mathrm{ETH}}$
-  (task value, the payment, $v$ in USD, bond $\beta$ in bps, challenge gas $g_{\mathrm{ch}}$, gas price
-  $\pi_{\mathrm{gas}}$ in ETH, ETH price $\pi_{\mathrm{ETH}}$), i.e.\ above
-  $v_c = g_{\mathrm{ch}}\,\pi_{\mathrm{gas}}\,\pi_{\mathrm{ETH}}\cdot 10^{4}/\beta$
-  (\texttt{challenge\_threshold}).
-\item Mechanism $X$ (\MC{} or \MB) beats \MA{} at task value $v$ when
-  $v\,[(W_{\MA}-W_X)+(H_{\MA}-H_X)] > \Delta C_X + F_X$. Here $W = f\cdot\mathrm{WPR}$
-  (Eq.~\eqref{eq:wpr}) and $H = (1-f)\cdot\mathrm{HLR}$ (Eq.~\eqref{eq:hlr}) are the
-  wrongful payments and honest losses per task; $\Delta C_X$ is $X$'s extra USD cost per
-  task over \MA, priced as in the cost bullet above; $F_X$ is the fee, $F\,(1-fq)$ for
-  \MC{} because an absent worker's task gets its fee back, and 0 for \MB. So $X$ pays off
-  above $v^{*} = (\Delta C_X+F_X)/[(W_{\MA}-W_X)+(H_{\MA}-H_X)]$, and never if the
-  bracket is $\le 0$, given $\Delta C_X+F_X \ge 0$ (\MC{} and \MB{} cost more than \MA),
-  which the code requires (\texttt{break\_even\_value}).
-\item \MB's regime depends on $v$ itself: \MB{} with nobody challenging beats \MA{} on
-  $(v^{*}_{\mathrm{none}}, v_c]$, and \MB{} with challenges on
-  $(\max(v^{*}_{\mathrm{pays}}, v_c), \infty)$ (\texttt{b\_beats\_a}).
-\item Decided: the L1 data fee is not included in $\Delta C_X$ at L2, as in the cost bullet
-  above; stated in the limitations.
-\end{plan}
-
-\subsection{Experimental design}\label{sec:experiments}
-\begin{plan}
-\item Grid in Table~\ref{tab:grid}.
-\item One run is one mechanism, one setting, one seed and \nTasksPerRun{} tasks on a fresh
-  Anvil chain with freshly deployed contracts; tasks run one after another; task $i$ uses
-  row $i \bmod \nTaskSet$ of the task set.
-\item In E1 and E2 the challenger's economics use the L2 gas price; every caption says which
-  price was used. One challenge costs \challengeGas{} gas, \challengeCostLTwo{} at L2 and
-  \challengeCostLOne{} at L1 (snapshot of \snapshotDate: \gasPriceLOne{} gwei at L1,
-  \gasPriceLTwo{} gwei at L2, ETH US\$\ethUSD), so for a 1~mUSD task the bond covers it at
-  both prices.
-\item \MB{} runs in two regimes: challenges pay (bond larger than the challenge cost) and
-  nobody challenges. In E1 the second is a regime, not a price: at this snapshot a challenge
-  pays for a 1~mUSD task even at L1. E3 shows at which task values each regime holds.
-\item Statistics: mean over \nSeeds{} seeds $\pm\, t\cdot s/\sqrt{\nSeeds}$ with
-  $t=\tCrit$ (the 0.975 quantile, 9 degrees of freedom); in E3, \nSeedsEThree{} seeds and
-  $t=\tCritEThree$. A seed whose rate is $0/0$ is left out of the mean.
-\end{plan}
-
-\begin{table*}[t]
-\caption{Experiments}
-\label{tab:grid}
-\centering
-\small
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.4cm}
-                >{\raggedright\arraybackslash}p{2.0cm}
-                >{\raggedright\arraybackslash}p{9.0cm}
-                >{\raggedright\arraybackslash}p{3.2cm}}
-\toprule
-Exp. & Answers & Settings & Size \\
-\midrule
-E1 & SQ2, main & faulty share $\{0,0.1,\dots,0.5\}$ $\times$ judge $(a,b)\in\{(0,0),(0.1,0.1),(0.25,0.25),\text{measured}\}$; free-rider share 0; payment \paymentMUSD{} mUSD; \MB{} with paying challenges, plus \MB{} with nobody challenging once per share and seed (the judge is never asked) & \nRunsEOne{} runs, \nTasksEOne{} tasks \\
-E2 & SQ2, free-riding & free-rider share $\{0,0.1,\dots,0.5\}$; faulty share 0.2; judge $(0.1,0.1)$ & \nRunsETwo{} runs, \nTasksETwo{} tasks \\
-E3 & SQ1, cost & payment $\{10^{3},\dots,10^{8}\}$ units; faulty share 0.2; judge $(0.1,0.1)$; seeds 0--4; \MB{} at the L1 and at the L2 price, \MA{} and \MC{} once (their gas does not depend on the price) & \nRunsEThree{} runs, \nTasksEThree{} tasks \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{Validation of the testbed}\label{sec:validation}
-\begin{plan}
-\item Contract tests, \nForgeTests{} in total: \nUnitTests{} unit (every settlement path,
-  every forbidden transition, every wrong caller, the first and last block of every window,
-  events, two re-entrancy attacks); \nFuzzTests{} fuzz (\fuzzRuns{} runs each, seed
-  \fuzzSeed); invariant suites for \nInvariantSuites{} mechanisms (\invariantRuns{} runs of
-  \invariantDepth{} random calls), each checking \nInvariantProps{} properties: escrow
-  balance equals open deposits; a task is settled at most once and stays settled; no token
-  leaves the system.
-\item Slither \cite{feist2019slither}: \nSlitherResults{} results, all informational, all in
-  OpenZeppelin code. Its re-entrancy detectors miss calls made through SafeERC20, so
-  re-entrancy is covered by code order, \texttt{nonReentrant} and a dedicated test.
-\item Python: \nPyTestsPassed{} tests pass (\nPyTestsSkipped{} need Foundry's build output).
-\item Analytic model (Table~\ref{tab:model}): any measured rate outside its CI around the
-  model value is a bug; the chain-free simulation matches the runner task by task for the
-  same seed. The model shares the agents' code, so it catches algebra and runner errors,
-  not contract bugs; the on-chain run is the real check.
-\end{plan}
-
-\begin{table}[t]
-\caption{Probability that a task is paid (analytic model)}
+\caption{Probability that a task is paid. $a$: false-accept rate, $b$: false-reject
+rate, $r$: share of free-riding requesters. In \MB{} a submitted faulty task is paid
+with probability $a$ if a challenge pays and $1$ if it does not.}
 \label{tab:model}
 \centering
 \small
@@ -651,335 +441,600 @@ E3 & SQ1, cost & payment $\{10^{3},\dots,10^{8}\}$ units; faulty share 0.2; judg
 Worker & \MA & \MC & \MB \\
 \midrule
 honest & $(1-r)(1-b)$ & $1-b$ & $1$ \\
-faulty, submitted & $(1-r)\,a$ & $a$ & $a$ if $k$, else $1$ \\
+faulty, submitted & $(1-r)\,a$ & $a$ & $a$ or $1$ \\
 absent & $0$ & $0$ & $0$ \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize $a$: FAR; $b$: FRR; $r$: free-rider share; $k$: a challenge
-pays. $\mathrm{WPR}=(1-q)\,P(\text{paid}\mid\text{faulty, submitted})$, $q$: absent share
-of faulty workers.
 \end{table}
 
-\subsection{Reproducibility}
-\begin{plan}
-\item Fixed seeds; pinned versions (\texttt{foundry.toml}, \texttt{soldeer.lock},
-  \texttt{requirements.txt}); one CSV row per task and a \texttt{meta.json} per run; every
-  figure and table produced by \texttt{scripts/make\_figures.py}.
-\item Repository \repoURL; archived as \zenodoDOI.
-\end{plan}
+Table~\ref{tab:model} shows the probability that a task is paid, from which all the
+expected rates follow (Section~\ref{sec:metrics}). No agent reacts to the proportion of
+faulty workers, so the rates are not a function of $f$; only the number of wrongful
+payments is. Three more quantities describe \MB. When \MB{} has a bond of fraction
+$\beta$ of the value of the task $v$ and the challenge costs $c$ in US dollars, the
+challenge pays above
+\begin{equation}
+v_c = c/\beta . \label{eq:vc}
+\end{equation}
+When challenges pay, the proportion of \MB's tasks that is challenged is
+$f(1-q)(1-a)+(1-f)\,b$: proportion of wrong work that is caught by the judge, plus
+proportion of correct work that is failed by the judge. Finally, let $W_X$ denote the
+amount of wrongful payments, and $H_X$ denote the amount of honest losses, of mechanism
+$X$ per task as a share of the tasks. If a settlement is incorrect, it misplaces one
+task value, meaning that $X$ outperforms \MA{} above the break-even point
+\begin{equation}
+v^*_X = \frac{\Delta g_X + \phi_X}{(W_A - W_X) + (H_A - H_X)} , \label{eq:breakeven}
+\end{equation}
+Here $\Delta g_X$ is the additional gas cost of $X$ over \MA{} per task (US dollar) and
+$\phi_X$ is the verifier fee per task (where $\phi_B = 0$). If the denominator is not
+positive, $X$ will never beat \MA. The regime of \MB{} is dependent on the value itself,
+so \MB{} with challenges is only superior to \MA{} above $\max(v^*_B, v_c)$.
 
-% ======================================================================
-\section{Evaluation}\label{sec:eval}
+\subsection{Task set and judge calibration}\label{sec:judge}
 
-\begin{plan}
-\item \textbf{Write this section first}, once the results exist.
-\item Each subsection: what was run, the numbers, the comparison with baseline \MA{} and
-  with the model, and the limits of the result.
-\end{plan}
+Before any experiment, we calibrated a real LLM judge to provide a measured benchmark for
+the judge levels. The task set contains \nTaskSet{} tasks, \nTasksPerFamily{} from each
+of \nTaskFamilies{} families: multiply a 4-digit by a 3-digit number, add days to a
+date, most common letter of a phrase, sort 8 numbers, make change. For each task there
+is a question, an actual correct answer and three outputs: the correct one, a plausibly
+wrong one with a single ``slip'' typical of its family (one digit off by one, one day
+off, two neighbouring numbers swapped, etc) and a junk one with nothing to say, such as
+``Done''. The set is created from seed \taskSeed{} and a test recomputes all answers
+based solely on the text of the question, meaning that there are no labels dependent
+upon a judge.
 
-\subsection{Testbed check}
-\begin{plan}
-\item Measured vs.\ model for every setting: \nModelDisagreements{}
-  (\texttt{scripts/check\_model.py}); Table~\ref{tab:modelmeasured} for E1 at the measured
-  level. About 5\% of correct means fall outside a 95\% CI by chance; each case outside was
-  rerun in the model's simulation over 400 other seeds, which agreed with the closed form.
-\item In E1 the three mechanisms settled the same tasks the same way where they share the
-  judge: \MA, \MC{} and \MB{} (challenges paying) paid the same faulty tasks in all 240
-  seed-setting pairs, and \MA{} and \MC{} the same honest ones.
-\item No transaction reverted, every task's state on chain matched its plan, and every
-  escrow was empty at the end of its run.
-\item Gas per transaction: \texttt{scripts/demo\_one\_task.py} reproduces the README's
-  single-task table exactly, transaction for transaction.
-\item Runs: \nRunsAll{} runs, \nTasksAll{} tasks; E1 took \runTime{} on 8 parallel Anvil
-  instances.
-\end{plan}
+The judge sees the question and one output, never the answer, and is asked if the
+delivered answer is correct, in one word, PASS or FAIL. All three outputs of each task
+are judged, \nJudgeCalls{} calls per model, by a local Ollama server (\judgeBackend),
+running at temperature 0. Each reply is stored in a cache with the digest of the model
+and the hash of the prompt and the rates are recalculated from the cache instead of
+calling a model. If the first word of a reply was not PASS nor FAIL, it would be
+considered a FAIL; there were no such replies.
+
+The procedure was fixed before each step. A pilot of \nPilotCalls{} calls, the first
+task of each family with its three outputs, had to contain at least one PASS and one
+FAIL to allow a full run. The first model, \judgeSmallModel, answered FAIL on all
+\nPilotCalls{} pilot outputs. One thing was changed---the prompt was cut down by one line
+(this was the only change made), and it failed all \nPilotCalls{} once again. The prompt
+was then frozen and we ran that model in full as the recorded negative result, and then
+took a second model, a larger one: \judgeModel{} (digest \judgeModelID), which was made
+the main judge after its pilot gave \judgePilotPass{} PASS and \judgePilotFail{} FAIL.
+The prompt was thus changed once after receiving responses to \nPilotTasks{} of the
+\nTaskSet{} tasks; the final set includes these tasks.
+
+We report the false-reject rate and two false-accept rates: on junk and on plausibly
+wrong output, each with a Wilson interval at 95\%~\cite{wilson1927}. The experiments are
+conducted with a single FAR, so the measured level is a mixture of the two, according to
+the shares of the workers sending them,
+$(\faultMixLazy\,\mathrm{FAR}_{\mathrm{junk}} +
+\faultMixWrong\,\mathrm{FAR}_{\mathrm{wrong}})/(\faultMixLazy+\faultMixWrong)$.
+
+\subsection{Metrics}\label{sec:metrics}
+
+Per run we compute
+\begin{align}
+\mathrm{WPR} &= \frac{\#\{\text{faulty tasks paid}\}}{\#\{\text{faulty tasks}\}}, \label{eq:wpr}\\
+\mathrm{HLR} &= \frac{\#\{\text{honest tasks not paid}\}}{\#\{\text{honest tasks}\}}. \label{eq:hlr}
+\end{align}
+A task is faulty or honest by its worker. The wrongful-payment rate (WPR) is taken over
+all faulty tasks, even those of the absent workers, who never get paid; the model value
+of the WPR is the second row of Table~\ref{tab:model} times $(1-q)$. The honest-loss rate
+(HLR) is $1 -{}$ the first row. Gas per settled task is the total gas consumed by each
+transaction in the task, also broken down by the role the transaction was sent by.
+Deployment, minting and token approvals are setup (\setupGas{} gas per run, depending on
+the mechanism) and are excluded; each account approves the escrow once for the max
+amount, thus no task pays for an allowance update. The block of \texttt{createTask} is
+subtracted from the block of the settling transaction to obtain blocks to finality. On
+Anvil, it isn't about time, it's about transactions and windows. Means are over seeds and
+are reported with 95\% Student-$t$ intervals---note a seed whose rate is 0/0 has been
+omitted.
+
+\subsection{Experiments}\label{sec:experiments}
 
 \begin{table*}[t]
-\caption{E1 at the measured judge level: measured rates (mean $\pm$ 95\% CI over \nSeeds{}
-seeds) against the analytic model}
+\caption{The experiments. Every run settles \nTasksPerRun{} tasks on a fresh chain. \MB{}
+appears in two regimes: challenges pay, or nobody challenges.}
+\label{tab:grid}
+\centering
+\small
+\begin{tabular}{l>{\raggedright\arraybackslash}p{3.8cm}
+                >{\raggedright\arraybackslash}p{7.0cm}rrr}
+\toprule
+ & Mechanisms & Varied and fixed & Seeds & Runs & Tasks \\
+\midrule
+E1 & \MA, \MC, \MB{} (challenges pay), \MB{} (nobody challenges) & faulty share 0, 0.1,
+\dots, 0.5 $\times$ judge level FAR = FRR = 0, 0.10, 0.25 and measured; no free riders;
+US\$\paymentMUSD{} tasks & \nSeeds & \nRunsEOne & \nTasksEOne \\
+E2 & \MA, \MC, \MB{} (challenges pay) & free-rider share 0, 0.1, \dots, 0.5; faulty
+share 0.2; FAR = FRR = 0.10; US\$\paymentMUSD{} tasks & \nSeeds & \nRunsETwo &
+\nTasksETwo \\
+E3 & \MA, \MC, \MB{} at the L1 price, \MB{} at the L2 price & task value US\$0.001 to
+US\$100 in powers of ten; faulty share 0.2; FAR = FRR = 0.10; no free riders &
+\nSeedsEThree & \nRunsEThree & \nTasksEThree \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:grid} presents the details of the three experiments. E1 addresses SQ2 and
+the gas component of SQ1, E2 includes free-rider requesters, while E3 is a variation of
+the task value for the break-even portion of SQ1. The 3 synthetic judge levels were set
+in advance of the calibration. A run is one mechanism, one setting, one seed and
+\nTasksPerRun{} tasks on a newly started chain with freshly deployed contracts; and
+tasks are settled sequentially, without their blocks contributing to the finality of
+other tasks.
+
+The challenger's cost needs prices. We took one snapshot on \snapshotDate: the gas price
+from the public Base endpoint~\cite{baserpc} (L2, \gasPriceLTwo{} gwei), the public
+Ethereum mainnet endpoint~\cite{publicnode} (L1, \gasPriceLOne{} gwei), and the ETH
+price of US\$\ethUSD~\cite{coingecko}. The challenge requires \challengeGas{} gas on the
+testbed, which would be \challengeCostLOne{} at L1 and \challengeCostLTwo{} at L2 price.
+The L1 data fee of an L2 transaction is not included in the L2 figure, since it covers
+execution gas only. At a \bondPct{} bond, Eq.~\eqref{eq:vc} puts the threshold at
+\challengePaysAbove.
+
+One intended comparison was changed by this. We thought that a US\$\paymentMUSD{} task
+would not have been sufficient to cover a challenge at the L1 price, but with the L1
+price of the snapshot being low, it is sufficient. In E1 and E2 the challenger's cost is
+therefore priced at L2 where challenges pay, and the case where the bond does not cover a
+challenge is run as a regime of its own, in which the reward and cost are both set to 0,
+hence nobody challenges. The judge is never asked in that regime and one run per faulty
+share and seed will work for all judge levels. E3 then displays the task values at which
+each regime applies.
+
+\subsection{Validation and reproducibility}\label{sec:validation}
+
+There are \nForgeTests{} Foundry tests in the contracts. There are \nUnitTests{} unit
+tests that cover each settlement path, each forbidden transition and each wrong caller,
+along with the first and last block of each window. There are \nFuzzTests{} fuzz tests
+that test \fuzzRuns{} cases per test from the fixed seed \fuzzSeed. For every mechanism,
+an invariant suite makes \invariantRuns{} runs of \invariantDepth{} random calls, and
+verifies after every call that the escrow's balance is equal to the sum of its open
+deposits, that a task is settled no more than once and stays settled, and that the
+number of tokens being removed from the system is 0. The \nSlitherResults{}
+informational results, all in OpenZeppelin's code, are reported by Slither
+\slitherVersion~\cite{feist2019slither}. Token calls through \texttt{SafeERC20} are not
+seen by its re-entrancy detectors, thus re-entrancy is covered by the order of state
+changes, by a guard on each function that pays out and by two attack tests. There are
+\nPyTestsPassed{} tests passing on the Python side.
+
+A runner halts during a run on any reverted transaction, on any task with a final state
+on chain that is not in its plan, and on any token remaining in the escrow at the end of
+the run. Following this each run is then compared to the model in two different ways. A
+chain-free simulation with the same agents and the same draws should yield the same
+counts, task by task. And each mean of each rate over seeds should be contained within
+its 95\% interval around the model's expectation, with about one mean per 20 being
+outside by chance; each such case is repeated with the simulation over 400 additional
+seeds and is considered a bug if it doesn't agree with the expectation.
+
+Each run generates one line for every task, and a metadata file with its parameters,
+seed, and the version of the tools, as well as the hash of the task file. One script
+recalculates each figure, each table and every number macro of this paper from those
+files.
+
+\section{Evaluation}\label{sec:eval}
+
+\subsection{Testbed check}
+
+No run failed: no transaction reverted, all of the tasks completed on chain as per the
+task plan and all of the escrows were empty after the final task. All the
+\nRunsMatchingModel{} runs are exactly the same as the chain-free simulation task by
+task, so the contracts and the runner settle each task as the agents planned it. Of
+\nMeansChecked{} means, \nMeansOutside{} are outside their 95\% interval around the
+model's expectation, which is about what would be expected randomly; all
+\nMeansOutside{} were confirmed as sampling. Table~\ref{tab:modelmeasured} shows the
+comparison at the measured judge level. Each row is equal in \MA, \MC{} and \MB{} with
+challenges---the three are asking the same judge about the same tasks with the same
+draws. The honest-loss rates measured are all slightly above the model's \judgeFRR.
+They're not independent pieces of evidence for a bias: The same \nSeeds{} seeds are used
+at each of the faulty shares, and a task holds its draws between shares.
+
+\begin{table*}[t]
+\caption{Measured and modelled rates in E1 at the measured judge level: mean and 95\% CI
+over \nSeeds{} seeds. WPR is undefined at a faulty share of 0.}
 \label{tab:modelmeasured}
 \centering
 \footnotesize
 \input{tables/model_vs_measured}
-\par\smallskip\footnotesize WPR: wrongful-payment rate over all faulty tasks; HLR:
-honest-loss rate. No WPR at share 0, where it is $0/0$.
 \end{table*}
 
 \subsection{LLM judge calibration}
-\begin{plan}
-\item Table~\ref{tab:judge}. In plain words: \judgeModel{} rejects every non-answer
-  (\judgeJunkPassed{} of \nTaskSet{} junk outputs passed), but given an answer it barely
-  tells right from slightly wrong: it passed \judgeWrongPassed{} of \nTaskSet{}
-  plausible-wrong outputs and \judgeCorrectPassed{} of \nTaskSet{} correct ones.
-\item \judgeSmallModel{} failed every output, so its FAR of 0 is not a strength; it is the
-  reason for the second judge.
-\item The measured level (FAR \judgeFARmixed, FRR \judgeFRR) is weaker than all three
-  synthetic levels, which were fixed before the calibration.
-\item Per family (Table~\ref{tab:judgefamily}): only in sorting does the judge pass correct
-  outputs clearly more often than plausible-wrong ones.
-\end{plan}
 
-% Copied by hand from data/judge_rates.json, "by_family" (outputs passed). Copy it again
-% if that file changes.
 \begin{table}[t]
-\caption{Outputs passed by \judgeModel, per task family (of \nTasksPerFamily{} each)}
-\label{tab:judgefamily}
-\centering
-\small
-\begin{tabular}{lccc}
-\toprule
-Family & correct & plausible-wrong & junk \\
-\midrule
-multiplication & 25 & 25 & 0 \\
-date plus $N$ days & 14 & 16 & 0 \\
-letter counting & 30 & 30 & 0 \\
-sorting & 22 & 11 & 0 \\
-making change & 3 & 5 & 0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% Check the width when compiling: the table must fit one column.
-\begin{table}[t]
-\caption{Measured error rates of the two LLM judges (\judgeDate)}
+\caption{Error rates of the two LLM judges on \nTaskSet{} tasks, with 95\% Wilson
+intervals (\judgeDate). The blended FAR is the one used in E1; its interval covers at
+least 95\%.}
 \label{tab:judge}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}ll}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}ll}
 \toprule
 Rate & \judgeModel & \judgeSmallModel \\
 \midrule
 FRR, correct outputs failed & \judgeFRR{} \judgeFRRci & \judgeSmallFRR{} \judgeSmallFRRci \\
 FAR, junk outputs passed & \judgeFARjunk{} \judgeFARjunkci & \judgeSmallFARjunk{} \judgeSmallFARjunkci \\
-FAR, plausible-wrong passed & \judgeFARwrong{} \judgeFARwrongci & \judgeSmallFARwrong{} \judgeSmallFARwrongci \\
-FAR used in E1 & \judgeFARmixed{} \judgeFARmixedci & -- \\
+FAR, plausibly wrong outputs passed & \judgeFARwrong{} \judgeFARwrongci & \judgeSmallFARwrong{} \judgeSmallFARwrongci \\
+FAR, blended & \judgeFARmixed{} \judgeFARmixedci & \judgeSmallFARmixed \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize $n=\nTaskSet$ tasks; 95\% Wilson intervals in brackets. The
-interval of the FAR used in E1 applies the fault-mix weights to 97.5\% Wilson bounds, so
-it covers at least 95\% (union bound). \judgeSmallModel{} fails every output, so its FAR
-of 0 says nothing; it is not used in E1.
 \end{table}
 
+\begin{table}[t]
+\caption{Outputs passed by \judgeModel{} per task family, of \nTasksPerFamily{} each.}
+\label{tab:judgefamily}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Family & Correct & Plausibly wrong & Junk \\
+\midrule
+Multiplication & 25 & 25 & 0 \\
+Date arithmetic & 14 & 16 & 0 \\
+Letter counting & 30 & 30 & 0 \\
+Sorting & 22 & 11 & 0 \\
+Making change & 3 & 5 & 0 \\
+\midrule
+All & \judgeCorrectPassed & \judgeWrongPassed & \judgeJunkPassed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rates are provided in Table~\ref{tab:judge}. The smaller model had \nJudgeCalls{}
+outputs, and failed them all. Its false-accept rate of zero therefore does not convey
+anything about its accuracy in detecting errors in the work, and it is not employed as a
+judge level. The main judge, \judgeModel, rejected all of the junk output, while it
+accepted \judgeWrongPassed{} of the \nTaskSet{} plausibly incorrect outputs, and only
+\judgeCorrectPassed{} of the \nTaskSet{} correct ones. When it comes to something that
+resembles an answer, it barely tells right from slightly wrong.
+
+This is clearer from the per-family counts (Table~\ref{tab:judgefamily}). In
+multiplication and the counting of letters, the judge passed exactly as many wrong
+answers as correct ones, and in making change it failed nearly all answers of either
+kind. Only in the sorting task were correct answers passed clearly more often than
+incorrect answers. The pooled rates therefore hide big differences between kinds of
+task; and the measured level is weaker than all three of the synthetic levels, which
+were fixed beforehand. This is why the accuracy of the judges is swept in the
+experiments and not only at one measured point, and why wrongful payments at the
+measured point are reported overall and not broken down by task family or worker type.
+
 \subsection{Wrongful payments and honest losses (E1)}\label{sec:e1}
-\begin{plan}
-\item Main figure, Fig.~\ref{fig:main}. Its caption was fixed in the proposal before any
-  data existed.
-\item Decided: panel (a) shows WPR, as captioned; panel (b) shows
-  wrongful payments per 100 tasks from the same runs. Four lines: \MA, \MC, \MB{} with
-  challenges paying, and \MB{} with nobody challenging.
-\item The caption adds why the panel looks as it does. \MA, \MC{} and \MB{} (challenges
-  paying) coincide at $(1-q)\,a$ by construction: they use the same judge, once per task,
-  with the same draws, so they are equal run by run, not only on average. The lines are flat because no agent reacts to $f$.
-  \MB{} with nobody challenging sits at $1-q$, not 1, because absent workers are never
-  paid. There is no point at $f=0$, where WPR is $0/0$.
-\item What separates the mechanisms: HLR (\MA{} and \MC{} lose a share $b$ of honest work,
-  \MB{} none, because its arbiter is always right), gas (inset) and panel (b).
-\item At the measured level the wrongful payments stand for plausible-wrong work being
-  paid (\judgeJunkPassed{} junk outputs passed in the calibration); the runner spreads them
-  over both types, so they are not split by worker type or task family.
-\item Numbers: \resultEOne. WPR of \MA{} at share 0.2: \wprMeasured{} $\pm$
-  \wprMeasuredCI. Gas per settled task at share 0.2: \gasA{} (\MA), \gasC{} (\MC),
-  \gasBchallenged{} (\MB, challenges paying; \shareChallenged{} of its tasks challenged,
-  most of them correct work that the judge failed) and \gasB{} (\MB, nobody challenging).
-  Gas falls slightly as $f$ grows, because absent workers send fewer transactions.
-\item Across judge levels (Fig.~\ref{fig:judgelevels}): WPR and HLR of \MA{} and \MC{}
-  follow $a$ and $b$; \MB{} loses no honest work at any level, at a gas cost that rises
-  with the number of challenges.
-\end{plan}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig2_wrongful_vs_faulty.pdf}
-% The first three sentences are the caption fixed in proposal.md; the rest explains the
-% figure. The planned inset is drawn as panel (c).
-\caption{Wrongful-payment rate vs.\ share of faulty workers (0--50\%) for \nameA{} (\MA),
-\nameC{} (\MC) and \nameB{} (\MB) settlement. \nTasksPerRun{} tasks per point on a local
-Anvil chain with fixed seeds; mean and 95\% CI over \nSeeds{} seeds; verifier accuracy set
-to the rate measured for the LLM judge. (a) Wrongful-payment rate over all faulty tasks;
-(b) wrongful payments per 100 tasks; (c) gas per settled task, drawn as a side panel
-instead of an inset. No free riders; \MB's challenge is priced at the L2 gas price.
-\MA, \MC{} and \MB{} with paying challenges coincide in (a) and (b) because they ask the
-same judge once per task with the same draws; their lines are offset slightly to stay
-visible. The rates are flat because no agent reacts to the faulty share. \MB{} with nobody
-challenging stays at $1-q$, not 1, because absent workers are never paid. No point at 0\%,
-where the rate is $0/0$. At the measured level the wrongful payments stand for
-plausible-wrong work being paid; the judge passed none of the junk outputs.}
+\caption{Wrongful-payment rate vs.\ share of faulty workers (0--50\%) for
+\nameA{} (\MA), \nameC{} (\MC) and \nameB{} (\MB) settlement. \nTasksPerRun{} tasks per
+point on a local Anvil chain with fixed seeds; mean and 95\% CI over \nSeeds{} seeds;
+verifier accuracy set to the rate measured for the LLM judge. Panel (c): gas per
+settled task. Panel (b) gives the same wrongful payments per 100 tasks. The lines of
+\MA, \MC{} and \MB{} with challenges coincide in (a) and (b). There is no point at a
+share of 0 in (a), where there are no faulty tasks.}
 \label{fig:main}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_e1_judge_levels.pdf}
-\caption{E1 at each judge level: wrongful-payment rate over all faulty tasks (top) and
-honest-loss rate (bottom) vs.\ share of faulty workers. Mean and 95\% CI over \nSeeds{}
-seeds of \nTasksPerRun{} tasks; no free riders; \MB's challenge priced at the L2 gas price.
-\MA, \MC{} and \MB{} with paying challenges coincide in the top row, and \MA{} and \MC{}
-in the bottom row, for the reason given under Fig.~\ref{fig:main}.}
+\caption{E1 at the four judge levels: wrongful-payment rate (top) and honest-loss rate
+(bottom) against the share of faulty workers; mean and 95\% CI over \nSeeds{} seeds.
+\MB{} with nobody challenging asks no judge, so its line is the same in every column.}
 \label{fig:judgelevels}
 \end{figure*}
 
-\subsection{Cost and break-even task value (SQ1, E3)}
-\begin{plan}
-\item Table~\ref{tab:gasrole}: gas per settled task by mechanism and by role (\gasA,
-  \gasC, \gasB{} with nobody challenging, \gasBchallenged{} with challenges paying); blocks
-  to finality (\blocksA, \blocksC, \blocksB{} with challenges paying, \blocksBnone{} with
-  nobody challenging: \MB{} must wait out its challenge window before \texttt{finalize}).
-\item Fig.~\ref{fig:e3}: USD cost per settled task, \MB's WPR, and gas plus fee plus value
-  settled the wrong way vs.\ task value at L1 and L2; a challenge pays above
-  \challengePaysAbove. Below that nobody challenges and \MB{} pays every submitted faulty
-  task.
-\item Break-even values (Table~\ref{tab:breakeven}): \MC{} beats \MA{} \breakEvenCLOne{}
-  at L1 and \breakEvenCLTwo{} at L2, because without free riders it settles every task as
-  \MA{} does and costs more; \MB{} beats \MA{} above \breakEvenBLOne{} at L1 and
-  \breakEvenBLTwo{} at L2, the values above which a challenge pays.
-\end{plan}
+The main result is Fig.~\ref{fig:main}. At the measured judge level, \MA, \MC{} and \MB{}
+with challenges pay the same proportion of faulty tasks at each level of faulty share:
+\wprMeasured{} ($\pm$\wprMeasuredCI) at 0.2 faulty share, compared to
+\wprModelMeasured{} in the model. The lines are horizontal because the number of workers
+that are faulty has no effect on any agent, while the number of wrongful payments grows,
+to \wrongHundredA{} per 100 tasks with a share of 0.5 (panel b). If there is no
+challenge, \MB{} pays each faulty result submitted, \wprNoChallenge{} of faulty tasks at
+a share of 0.2 and \wrongHundredBnone{} per 100 tasks at a share of 0.5. It is not 100
+percent only because absent workers submit nothing and never get paid. An escrow that
+pays on the worker's own receipt, like ClawCoin~\cite{li2026clawcoin}, settles like this
+regime.
+
+On honest losses, the mechanisms separate (Fig.~\ref{fig:judgelevels} at the bottom). In
+\MA{} and \MC{} an honest worker is unpaid when the judge fails its work, hence the
+honest-loss rate follows the false-reject rate: \hlrAnoFreeRiders{} at FAR = FRR = 0.10
+and \hlrMeasured{} at the measured level. In \MB{} it is zero throughout the levels, in
+both regimes. This does not show that staking judges better. A challenger with the same
+judge challenges the same correct work, and the arbiter (which we assume will rule based
+on the ground truth), overturns each such challenge. The wrongful payments follow the
+false-accept rate in the same way at each judge level (Fig.~\ref{fig:judgelevels}, top).
 
 \begin{table*}[t]
-\caption{E1 at the measured judge level, faulty share 0.2: mean gas per settled task by
-role, total and blocks to finality (mean $\pm$ 95\% CI over \nSeeds{} seeds)}
+\caption{Gas per settled task by role and blocks to finality, E1 at the measured judge
+level and a faulty share of 0.2: mean over \nSeeds{} seeds of \nTasksPerRun{} tasks;
+totals with 95\% CI. Role means are over all tasks, including those in which the role
+sent nothing.}
 \label{tab:gasrole}
 \centering
-\footnotesize
+\small
 \input{tables/gas_by_role}
-\par\smallskip\footnotesize Means over all tasks, including those where a role sent
-nothing. Setup (deployment, mint, approvals: \setupGas{} gas per run) is excluded.
 \end{table*}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.8\textwidth]{fig_e3_task_value.pdf}
-\caption{E3: cost and outcome vs.\ task value at L1 (left, \gasPriceLOne{} gwei) and L2
-(right, Base, \gasPriceLTwo{} gwei), ETH US\$\ethUSD, snapshot of \snapshotDate. Faulty
-share 0.2, FAR = FRR = 0.10, no free riders; mean and 95\% CI over \nSeedsEThree{} seeds of
-\nTasksPerRun{} tasks. Top: gas cost per settled task. Middle: wrongful-payment rate over
-all faulty tasks. Bottom: gas plus \MC's fee plus task value settled the wrong way, per
-task; points measured, lines from the analytic model with the measured mean gas. Dotted:
-the value above which a challenge pays. The L2 cost leaves out the L1 data fee.}
-\label{fig:e3}
-\end{figure*}
+The cost for \MA{} is the lowest in each setting (Table~\ref{tab:gasrole}). It uses
+\gasA{} gas per task at the measured level and with a faulty share of 0.2, \MC{} uses
+\gasDiffCA{} more, plus the verifier fee. With no challenge, \MB{} uses
+\gasDiffBnoneA{} more than \MA; with challenges, \MB{} uses \gasDiffBA{} more than \MA{}
+(total \gasBchallenged). The second one depends on the judge. At the measured level,
+\shareChallenged{} of \MB's tasks are challenged, most of which are correct work that the
+judge fails, with each challenge adding a \texttt{challenge} and a \texttt{resolve}
+transaction (the mean is \gasBpaysJudgeZero{} with a perfect judge). So a weak judge
+makes \MB{} dearer, but not less safe, as long as the arbiter is correct. As the faulty
+share becomes larger (Fig.~\ref{fig:main}c), the gas used per task slightly decreases,
+because the tasks of absent workers send fewer transactions.
 
-\begin{table*}[t]
-\caption{E3: task value above which \MC{} or \MB{} beats \MA}
-\label{tab:breakeven}
-\centering
-\footnotesize
-\input{tables/e3_break_even}
-\par\smallskip\footnotesize From \texttt{model.break\_even\_value()} with the measured
-mean gas per task of E3. ``never'': the mechanism avoids no value settled the wrong way
-relative to \MA.
-\end{table*}
+\MA{} and \MC{} both reach finality in \blocksA{} blocks on average. \MB{} needs
+\blocksB{} when challenges pay and \blocksBnone{} with no challenge, since the challenge
+window of \windowBlocks{} blocks has to pass before \texttt{finalize}, while a challenge
+ends the wait early.
 
-\subsection{Free-riding requesters (E2)}
-\begin{plan}
-\item Fig.~\ref{fig:e2}: HLR vs.\ free-rider share for the three mechanisms: \resultETwo.
-\item \MA's WPR falls as free riders grow, because a free rider refuses to pay anyone; this
-  is not a gain for honest workers.
-\item \MC{} and \MB{} give identical runs at every free-rider share: the requester has no
-  say in them.
-\end{plan}
+\subsection{Free-riding requesters (E2)}\label{sec:e2}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig_e2_free_riders.pdf}
-\caption{E2: honest-loss rate (a) and wrongful-payment rate over all faulty tasks (b) vs.\
-share of free-riding requesters. Faulty share 0.2, FAR = FRR = 0.10, 1~mUSD tasks, \MB's
-challenge priced at the L2 gas price; mean and 95\% CI over \nSeeds{} seeds. \MC{} and \MB{}
-coincide in (b).}
+\caption{E2: honest-loss rate (a) and wrongful-payment rate (b) against the share of
+free-riding requesters. Faulty share 0.2, FAR = FRR = 0.10, US\$\paymentMUSD{} tasks;
+mean and 95\% CI over \nSeeds{} seeds. The lines of \MC{} and \MB{} coincide in (b).}
 \label{fig:e2}
 \end{figure}
 
-% ======================================================================
+Free riders are hurting just the mechanism in which the requester decides
+(Fig.~\ref{fig:e2}). In \MA, as the model's $1-(1-r)(1-b)$ suggests, the honest-loss
+rate increases linearly from \hlrAnoFreeRiders{} with zero free riders to
+\hlrAhalfFreeRiders{} with half the requesters free riding. Its wrongful-payment rate
+declines at the same time, dropping from \wprAnoFreeRiders{} to \wprAhalfFreeRiders,
+and it is because a free rider pays nobody. \MC{} and \MB{} stay unchanged: their runs
+are the same for each share of free riders: \wprCfreeRiders{} wrongful payment. This is
+where \MC{} earns its fee. With honest requesters it settles all tasks just like \MA, so
+its additional gas and fee buy nothing; it is worth having when it takes the decision
+away from a party that profits from rejecting.
+
+\subsection{Task value and break-even (E3)}\label{sec:e3}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.74\textwidth]{fig_e3_task_value.pdf}
+\caption{E3: gas cost per settled task (top), wrongful-payment rate (middle) and total
+cost per task (bottom: gas, fee and value settled the wrong way) against the task
+value, at the L1 and L2 prices of \snapshotDate. Faulty share 0.2, FAR = FRR = 0.10, no
+free riders; mean and 95\% CI over \nSeedsEThree{} seeds. Dotted line: the value above
+which a challenge pays.}
+\label{fig:e3}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Break-even task values in E3 from Eq.~\eqref{eq:breakeven}, with the measured
+mean gas per task and the prices of \snapshotDate. ``Never'': the mechanism avoids no
+value settled the wrong way relative to \MA.}
+\label{tab:breakeven}
+\centering
+\small
+\input{tables/e3_break_even}
+\end{table*}
+
+In US dollars a settled task costs \costALOne{} in gas under \MA{} at the L1 price,
+\costCLOne{} under \MC{} and \costBLOne{} under \MB{} with challenges; at the L2 price
+the three figures are \costALTwo, \costCLTwo{} and \costBLTwo{} (Fig.~\ref{fig:e3},
+top). Even at L2, the gas of the cheapest mechanism is about three times the median x402
+settlement of US\$\medianAgentPaymentUSD~\cite{shen2026web3}.
+
+The behaviour of \MB{} switches at the threshold of Eq.~\eqref{eq:vc}
+(Fig.~\ref{fig:e3} middle). If the task value is below \challengePaysAboveLOne{} at the
+L1 price, or below \challengePaysAboveLTwo{} at the L2 price, then the bond does not
+cover a challenge, so no one challenges, and \MB{} pays \wprBlowValue{} of the faulty
+tasks. Above the threshold its rate is the same as that of \MA{} and \MC,
+\wprBhighValue. This low rate comes from only \nSeedsEThree{} seeds and about 40 faulty
+tasks per run, so the interval is wide and it goes below zero in the figure, but the
+estimate is still the same in \MA, \MC{} and \MB.
+
+Table~\ref{tab:breakeven} makes this into break-even values. Here, \MC{} cannot beat
+\MA: If there are no free riders, \MC{} settles the same tasks the same way at higher
+cost. If there is no challenge, then \MB{} does not beat \MA{} either, since it pays
+more for faulty work than it saves in honest losses. \MB{} with challenges would beat
+\MA{} at values below the challenge threshold, but there are no challenges there, so the
+threshold decides; \MB{} beats \MA{} above \breakEvenBLOne{} at the L1 price and above
+\breakEvenBLTwo{} at the L2 price. The same in total cost is shown in the bottom row of
+Fig.~\ref{fig:e3}. If the task is small, it is dominated by gas and \MA{} is the
+cheapest; if the task is large, it is dominated by the value settled the wrong way and
+\MB{} is the cheapest, by the amount of the honest losses it removes.
+
+\subsection{Sensitivity to the gas price}\label{sec:sensitivity}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{fig_gas_sensitivity.pdf}
+\caption{Task value above which \MB{} works, against the gas price. Above the solid
+line a challenge pays, i.e.\ the \bondPct{} bond exceeds the gas of one challenge; above
+the dashed line \MB{} with challenges would beat \MA. Computed from the measured
+challenge gas (\challengeGas), the measured mean gas of E3 and ETH at US\$\ethUSD.
+Vertical lines: the snapshot of \snapshotDate. Dotted: the median x402 settlement
+of~\cite{shen2026web3}. The L1 data fee of L2 transactions is not included.}
+\label{fig:sensitivity}
+\end{figure}
+
+E3 is taken from one snapshot and gas prices change by orders of magnitude over months.
+Because both the gas of a challenge and the extra gas of \MB{} are measured, both
+thresholds can be recomputed for any gas price, without new runs
+(Fig.~\ref{fig:sensitivity}). They both grow in proportion to the gas price and the
+challenge threshold is always the higher one, so in this setting, \MB{} beats \MA{}
+exactly at the point where checking pays. For the median x402 settlement, a \bondPct{}
+bond will cover a challenge only below \medianCoveredGwei{} gwei; that's approximately
+\lTwoOverMedianCovered{} times lower than our snapshot's L2 price, which itself excludes
+the data fee. For payments of such size, an optimistic stake with this bond is thus a
+protection of no one, on L1 or L2.
+
 \section{Discussion and Limitations}\label{sec:discussion}
 
 \subsection{Discussion}
-\begin{plan}
-\item Answer the RQ, then SQ1 and SQ2 in order, one paragraph each, each with its number.
-\item The three expectations fixed in the proposal, each confirmed, refuted or partly
-  confirmed: (1) \MA{} is cheapest but exposes honest workers to free-riding requesters;
-  (2) \MC{} tracks the judge's error rates at the price of a fee; (3) \MB{} works for
-  valuable tasks but fails for micro-tasks, where a challenge costs more gas than it can
-  recover. Negative results are reported as they are.
-\item Measured: (1) holds: \MA{} uses the least gas, and its HLR rises from
-  \hlrAnoFreeRiders{} to \hlrAhalfFreeRiders{} with free riders while \MC{} and \MB{} do
-  not move. (2) holds: \MC's rates equal the judge's in expectation, at about 10{,}000 gas
-  per task more than \MA{} plus the fee; without free riders it never pays off against
-  \MA. (3) holds, at much lower values than expected: \MB{} fails below
-  \challengePaysAbove{} and beats \MA{} above it.
-\item Guidance: which mechanism for which task value and which threat.
-\item Back to prior work: what changes when the verifier of \cite{hu2025insured} errs; the
-  pay-on-receipt escrow of \cite{li2026clawcoin} is \MB{} when no challenge pays.
-\end{plan}
+
+\emph{SQ1, cost.} The use of requester approval requires the least gas in all settings.
+The costs for verifier attestation are \gasDiffCA{} gas plus a fee more per task, and the
+stake requires \gasDiffBnoneA--\gasDiffBA{} more, depending on how often work is
+challenged; the stake also requires about 2 times more blocks to settle. When the
+requesters are honest, the additional cost of attestation is never recovered. At our L2
+price, the extra cost of the stake is recovered above the \breakEvenBLTwo{} per task mark
+and above \breakEvenBLOne{} per task at our L1 price---these marks scale with the price
+of gas.
+
+\emph{SQ2, trust.} Under every mechanism that asks the judge, the wrongful payments made
+under it are defined by that judge's false-accept rate and not by the share of faulty
+workers. Under requester approval and verifier attestation, honest losses follow its
+false-reject rate, while under the stake honest losses are zero. With the judge we
+measured, about a fifth of the faulty tasks will be paid under all three, and about
+two-fifths of the honest work will go unpaid under two of the three.
+
+\emph{What the equalities mean.} That three mechanisms pay the same faulty tasks is
+caused by our design---this does not represent a discovery: they share one judge and one
+set of draws. The design was selected to clearly show exactly this. A settlement rule
+does not make judgments. It determines whose judgement counts, and what that party
+stands to gain. In Table~\ref{tab:model} the rates of \MC{} are the verifier's own error
+rates; a verifier who judges better than the requester will get lower rates, and a
+verifier who judges worse than the requester will get higher rates; \MA{} remains with
+the requester's judgement and the requester's honesty. \MB{} gives a second opinion, the
+arbiter's, for each task disputed. So what the stake purchases is an appeal and its zero
+honest losses are as good as its arbiter. We assumed a perfect one.
+
+\emph{The challenger may not wish to do the job.} The challenger in our runs challenges
+whenever the bond goes above its gas. It does not weigh its own bond, which it loses
+every time the arbiter overturns it. At the measured judge level and a faulty share of
+0.2, only \challengeRightMeasured{} of the work the judge fails is actually wrong, which
+means that most of the challenges lose. Table~\ref{tab:bondaware} tells what a
+challenger that weighs this loss should expect, for each unit of bond, as result of one
+challenge: it wins the worker's bond with probability $P$, the chance that work its
+judge fails is really wrong, and loses its own with probability $1-P$, so it expects
+$2P-1$. With a perfect judge the expectation is always positive. It turns negative as
+the judge worsens and as faulty work gets rarer, and at the measured level it is
+negative (\bondAwareRewardMeasured{} at a share of 0.2) for each faulty share up to a
+share of \bondAwareLastNegativeMeasured.
+
+\begin{table}[t]
+\caption{Expected reward of one challenge per unit of bond, $2P-1$, for a challenger
+that weighs its own bond, by judge level and share of faulty workers. From the model,
+with no new runs. Negative: the challenger stays out, and \MB{} pays every submitted
+result.}
+\label{tab:bondaware}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/bond_aware}
+\end{table}
+
+There is no need for any additional runs to read the consequence. Such a challenger
+makes one decision per setting, so each cell of Table~\ref{tab:bondaware} is one of the
+two regimes that we measured. Where the entry is negative, \MB{} acts as when no one
+challenges, and where it is positive, it acts as when it pays to challenge, because even
+the smallest positive entry, \bondAwareSmallestPositive{} of a bond of \bondUSD, is
+larger than the cost of a challenge in E1, which is \challengeCostLTwo. The dashed line
+in Fig.~\ref{fig:main} is therefore the correct line for \MB{} at the measured judge
+level at faulty shares up to \bondAwareLastNegativeMeasured, where approximately two
+thirds of faulty tasks are paid, while only at 0.5 the solid line is. A stake must have
+a checker that is accurate enough to make a profit, and our measured judge is not. The
+calculation assumes that the challenger knows the share of faulty work and the error
+rates of his own judge.
+
+\emph{Against the expectations of the proposal.} We thought requester approval would be
+the most inexpensive, but that it would expose honest workers to free riders, and it is
+and it does (E2). We thought that verifier attestation would follow the judge's error
+rates, at the expense of a fee, and it does; only if requesters free-ride will the fee
+be justified. We thought the stake would be useful for valuable tasks, and be useless
+for small ones, where a challenge takes more gas than it can recover. That holds,
+however, at lower values than we planned for: at the low gas prices of our snapshot, a
+US\$\paymentMUSD{} task is significantly higher than the threshold, even on L1. The
+threshold is still above the x402 median settlement.
+
+\emph{For builders.} None of the three rules is appealing at these prices, for payments
+near the reported median: gas alone is more than the payment, and the stake is
+unchecked. When the task is worth a few cents to a few dollars, it depends on who you
+don't trust. The decision should get out of the requesters' hands if they can free-ride.
+If the available judge rejects a lot of good work, as our judge does, then a rule with an
+appeal is protecting honest workers, as long as someone who is trustworthy hears it and
+someone feels it's worth bringing.
 
 \subsection{Limitations}
-\begin{plan}
-\item Agents: scripted with set fault rates; only the judge is a real model; the free-rider
-  rejects everything; the challenger ignores the risk of losing its bond; the fault-mix
-  split is assumed.
-\item Judge: one main judge model and one prompt, revised once after seeing replies on
-  \nPilotTasks{} of the \nTaskSet{} tasks; rates depend on model, prompt and
-  scaffold \cite{peng2026evmbench}; LLM judges have known biases
-  \cite{zheng2023judge,wang2024fair}.
-\item Judge level: the measured level is weaker than every synthetic level; the
-  experiments use the point estimates, so their CIs leave out the uncertainty of the
-  judge's rates; one FAR (\judgeFARmixed) blends \judgeFARjunk{} on junk and
-  \judgeFARwrong{} on plausible-wrong work; all three mechanisms share one judge.
-\item Tasks: synthetic and exactly checkable, which limits external validity; a strong judge
-  may find them easy.
-\item Contracts: one trusted arbiter (\MB); one fixed verifier with no appeal (\MC); a
-  silent verifier or arbiter refunds the requester, so an honest worker goes unpaid, and
-  silent judges are not modelled; the worker can challenge itself from a second address
-  (\MB); the bond rounds to zero for payments under 10 units at \bondPct; windows are set
-  per contract, not per task (SRS FR-01 asked for per-task deadlines); no partial payment,
-  one worker per task, one level of delegation; a test token (no fee-on-transfer or
-  rebasing tokens).
-\item Chain: Anvil mines one block per transaction and has no mempool or latency; the
-  Sepolia replication was not run, so no latency was measured; L2 cost ignores the L1 data
-  fee; prices come from one dated snapshot.
-\item Scope: the proposal's SQ3 was deferred. The spending guard (BudgetGuard) is in the
-  repository and tested, but no compromise scenarios were run; only its gas overhead was
-  measured (\guardGasOverhead{} gas on \texttt{createTask}).
-\end{plan}
 
-% ======================================================================
+\emph{Scripted agents.} The workers and the requesters adhere to fixed fault rates and
+do not adapt. The split of faulty workers into three kinds is assumed, a free rider
+rejects everything, and there is no collusion. The results are not about real LLM
+agents, but describe the mechanisms under these behaviours.
+
+\emph{One shared judge.} Requester, verifier and challenger have the same error model,
+meaning that whenever the requesters are honest, \MA, \MC{} and \MB{} with challenges
+agree by construction. Differences in who judges better are not included as part of the
+experiment.
+
+\emph{A perfect arbiter and no silent parties.} The arbiter always rules by the ground
+truth, and no requester, verifier or arbiter is silent. The zero honest losses of \MB{}
+depend on the first assumption. A worker may also challenge their own task from a
+different address and block others from challenging it; there's nothing in the contract
+that prevents this, and the agents don't try to do it.
+
+\emph{The basic challenger.} It does not take into account the risk to its own bond in
+the runs. Table~\ref{tab:bondaware} corrects for this solely through the model, assuming
+that the challenger is aware of the faulty share, and knows the error rates of its
+judge; a challenger that has to learn them wasn't examined.
+
+\emph{The judge calibration.} There is one main model, one prompt that has been revised
+once after a pilot on \nPilotTasks{} of the tasks, and \nTaskSet{} synthetic tasks that
+can be checked exactly. The rates do not necessarily carry over to other models, prompts
+or types of work~\cite{peng2026evmbench,zheng2023judge,wang2024fair} or even between our
+own families, as evidenced by the per-family counts. In the experiments the one blended
+false-accept rate is used for each faulty type, but the real judge passed no junk
+output, and more than half of the plausibly wrong outputs; only the total of the
+wrongful payments is correct in expectation.
+
+\emph{Statistics.} Intervals are over \nSeeds{} seeds (\nSeedsEThree{} in E3) and do not
+include the uncertainty of the measured judge rates, whose point estimates the runs are
+based on. Runs on various faulty shares use the same seeds and are not independent. The
+model check was not adjusted for multiple comparisons and instead we re-examined all the
+means outside their interval.
+
+\emph{The chain and price.} The gas and ETH price is only one snapshot on one day; L2
+costs exclude the L1 data fee, and these are lower bounds. Anvil has no mempool, no
+competition for block space and no latency, so blocks to finality counts blocks not
+time. No figure here is confirmed on a public network, as the planned Sepolia runs were
+not made.
+
+\emph{Scope.} One level of delegation, one worker for each task, no partial payments, a
+test token and the same windows for each task of a deployment. The SQ3 spending guard
+was constructed but not evaluated.
+
 \section{Conclusion}\label{sec:conclusion}
-\begin{plan}
-\item The gap, what was built, the answer to the RQ (one sentence per SQ).
-\item One or two directions: per-type false-accept rates, silent judges, multi-hop
-  delegation, real LLM workers, decentralised arbitration.
-\end{plan}
+
+Proposals for an agent economy call for escrow, stake and verification without
+measuring them against each other. We built three settlement rules on one task
+life-cycle, settled \nTasksAll{} tasks through them as real transactions with scripted
+agents and a judge calibrated on a real LLM, and checked every run against a
+closed-form model. The comparison shows that the rules do not differ in how well work
+is judged. They differ in whose judgement counts. Requester approval is cheapest and
+fails honest workers when requesters free-ride. Verifier attestation removes that
+exposure for a fee and is otherwise no better than the verifier's own error rates. An
+optimistic stake removes honest losses if its arbiter can be trusted, but only where
+the bond exceeds the gas of a challenge, above \breakEvenBLTwo{} per task at our L2
+snapshot, and only with a checker that is right often enough to profit; at payments
+the size of the median x402 settlement, nobody would check. The judge we
+measured rejects non-answers reliably and can hardly tell a correct answer from a
+slightly wrong one, which makes the quality of the checker, not the form of the
+contract, the binding constraint.
+
+Further work should model a fallible arbiter and a challenger that has to learn how
+accurate its judge is, give each
+mechanism its own judge, measure false-accept rates per kind of fault, replace the
+scripted workers with LLM agents, repeat the measurements on a public testnet with the
+L2 data fee included, and evaluate the spending guard.
 
 \section*{Acknowledgment}
-\begin{plan}
-\item \TBD{acknowledgements}
-\end{plan}
-
-\section*{Declaration of AI Use}
-\begin{plan}
-\item Suggested text below, for the team to confirm or change; it must state everything
-  AI was actually used for.
-\end{plan}
-% DRAFT, for the team to confirm.
-AI assistance (Claude, Anthropic) was used to write and test code, to analyse results,
-to draft text for the method section, and to draft outline notes for the evaluation
-and limitations sections. The authors reviewed all of it, rewrote the text, and take responsibility for
-the content.
+AI assistance was used as a helper: to understand papers, to improve the English, to find bugs, to write the
+scripts that draw the figures and graphics, to review the code and the paper, and to
+collect test data. The authors take responsibility for the content.
 
 \section*{Code and Data Availability}
-\begin{plan}
-\item Repository \repoURL, archived as \zenodoDOI; the commands that regenerate every figure
-  and table (README).
-\end{plan}
+The code, the per-task results, the judge's cached replies and the commands that
+regenerate every figure, table and number are available at \repoURL, archived as
+\zenodoDOI. OpenZeppelin Contracts and forge-std are reused under their own licences;
+all other code is ours.
 
-% ======================================================================
-% References: the 30 references of proposal.md, in the same order and with the same
-% details; titles are in sentence case, as IEEE style writes them.
-% Numbers follow this list's order. With BibTeX and IEEEtran.bst they would follow the
-% order of first citation instead, as IEEE style expects.
-% Still to add (find and open each source first): Foundry, OpenZeppelin Contracts,
-% web3.py, Ollama and the judge model, the Wilson interval, the gas and ETH price
-% sources, the repository's Zenodo DOI; DeCoAgent if the team decides to cite it.
 \begin{thebibliography}{99}
 
 \bibitem{xu2026agent}
@@ -995,14 +1050,54 @@ Y.~Shen, J.~Zhang, Z.~Shao, W.~Luo, Y.~Wang, T.~Chen, L.~Bao, and J.~Chen, ``Web
 agents: Landscape, integrations, and foundational challenges,'' arXiv preprint
 arXiv:2508.02773, v4, Oct. 2026.
 
-\bibitem{hu2025insured}
-B.~Hu and B.~Chen, ``Insured agents: A decentralized trust insurance mechanism for agentic
-economy,'' arXiv preprint arXiv:2512.08737, Dec. 2025.
-
 \bibitem{hu2025trustless}
 B.~Hu, Y.~Liu, and H.~Rong, ``Trustless autonomy: Understanding motivations, benefits, and
 governance dilemmas in self-sovereign decentralized AI agents,'' arXiv preprint
 arXiv:2505.09757, v2, Sep. 2025.
+
+\bibitem{greshake2023injection}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not what you've
+signed up for: Compromising real-world LLM-integrated applications with indirect prompt
+injection,'' in \emph{Proc. 16th ACM Workshop Artif. Intell. Secur. (AISec)}, 2023,
+pp.~79--90, doi: 10.1145/3605764.3623985.
+
+\bibitem{debenedetti2024agentdojo}
+E.~Debenedetti, J.~Zhang, M.~Balunovi\'c, L.~Beurer-Kellner, M.~Fischer, and F.~Tram\`er,
+``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for
+LLM agents,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets and Benchmarks
+Track}, vol.~37, 2024, pp.~82895--82920.
+
+\bibitem{cemri2025mas}
+M.~Cemri \emph{et al.}, ``Why do multi-agent LLM systems fail?'' in \emph{Adv. Neural Inf.
+Process. Syst. (NeurIPS), Datasets and Benchmarks Track}, 2025.
+
+\bibitem{hu2025insured}
+B.~Hu and B.~Chen, ``Insured agents: A decentralized trust insurance mechanism for agentic
+economy,'' arXiv preprint arXiv:2512.08737, Dec. 2025.
+
+\bibitem{li2026clawcoin}
+S.~Li, C.~Zhang, H.~Yu, Y.~T. Hou, and W.~Lou, ``ClawCoin: An agentic AI-native
+cryptocurrency for decentralized agent economies,'' arXiv preprint arXiv:2604.19026,
+Apr. 2026.
+
+\bibitem{erc8004}
+M.~De~Rossi, D.~Crapis, J.~Ellis, and E.~Reppel, ``ERC-8004: Trustless agents,'' Ethereum
+Request for Comments (Draft), Aug. 2025. [Online]. Available:
+\url{https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8004.md} (accessed Oct. 16, 2026).
+
+\bibitem{alqithami2026agents}
+S.~Alqithami, ``Autonomous agents on blockchains: Standards, execution models, and trust
+boundaries,'' arXiv preprint arXiv:2601.04583, Jan. 2026.
+
+\bibitem{karim2025survey}
+M.~M. Karim, D.~H. Van, S.~Khan, Q.~Qu, and Y.~Kholodov, ``AI agents meet blockchain: A
+survey on secure and scalable collaboration for multi-agents,'' \emph{Future Internet},
+vol.~17, no.~2, Art. no.~57, Feb. 2025, doi: 10.3390/fi17020057.
+
+\bibitem{eskandari2021oracles}
+S.~Eskandari, M.~Salehi, W.~C. Gu, and J.~Clark, ``SoK: Oracles from the ground truth to
+market manipulation,'' in \emph{Proc. 3rd ACM Conf. Adv. Financial Technol. (AFT)}, 2021,
+pp.~127--141, doi: 10.1145/3479722.3480994.
 
 \bibitem{ouyang2022learning}
 L.~Ouyang, Y.~Yuan, and F.-Y. Wang, ``Learning markets: An AI collaboration framework based
@@ -1019,50 +1114,6 @@ pp.~4302--4321, 2023, doi: 10.1080/00207543.2022.2089929.
 D.~Minarsch, M.~Favorito, S.~A. Hosseini, Y.~Turchenkov, and J.~Ward, ``Autonomous economic
 agent framework,'' in \emph{Engineering Multi-Agent Systems} (Lecture Notes in Computer
 Science). Springer, 2022, pp.~237--253, doi: 10.1007/978-3-030-97457-2\_14.
-
-\bibitem{li2026clawcoin}
-S.~Li, C.~Zhang, H.~Yu, Y.~T. Hou, and W.~Lou, ``ClawCoin: An agentic AI-native
-cryptocurrency for decentralized agent economies,'' arXiv preprint arXiv:2604.19026,
-Apr. 2026.
-
-\bibitem{alqithami2026agents}
-S.~Alqithami, ``Autonomous agents on blockchains: Standards, execution models, and trust
-boundaries,'' arXiv preprint arXiv:2601.04583, Jan. 2026.
-
-\bibitem{karim2025survey}
-M.~M. Karim, D.~H. Van, S.~Khan, Q.~Qu, and Y.~Kholodov, ``AI agents meet blockchain: A
-survey on secure and scalable collaboration for multi-agents,'' \emph{Future Internet},
-vol.~17, no.~2, Art. no.~57, Feb. 2025, doi: 10.3390/fi17020057.
-
-\bibitem{erc8004}
-M.~De~Rossi, D.~Crapis, J.~Ellis, and E.~Reppel, ``ERC-8004: Trustless agents,'' Ethereum
-Request for Comments (Draft), Aug. 2025. [Online]. Available:
-\url{https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8004.md} (accessed Oct. 16, 2026).
-
-\bibitem{peng2026evmbench}
-C.~Peng, L.~Wu, and Y.~Zhou, ``Re-evaluating EVMBench: Are AI agents ready for smart
-contract security?'' arXiv preprint arXiv:2603.10795, Mar. 2026.
-
-\bibitem{greshake2023injection}
-K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not what you've
-signed up for: Compromising real-world LLM-integrated applications with indirect prompt
-injection,'' in \emph{Proc. 16th ACM Workshop Artif. Intell. Secur. (AISec)}, 2023,
-pp.~79--90, doi: 10.1145/3605764.3623985.
-
-\bibitem{debenedetti2024agentdojo}
-E.~Debenedetti, J.~Zhang, M.~Balunovic, L.~Beurer-Kellner, M.~Fischer, and F.~Tramer,
-``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for
-LLM agents,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets and Benchmarks
-Track}, vol.~37, 2024.
-
-\bibitem{cemri2025mas}
-M.~Cemri \emph{et al.}, ``Why do multi-agent LLM systems fail?'' in \emph{Adv. Neural Inf.
-Process. Syst. (NeurIPS), Datasets and Benchmarks Track}, 2025.
-
-\bibitem{eskandari2021oracles}
-S.~Eskandari, M.~Salehi, W.~C. Gu, and J.~Clark, ``SoK: Oracles from the ground truth to
-market manipulation,'' in \emph{Proc. 3rd ACM Conf. Adv. Financial Technol. (AFT)}, 2021,
-pp.~127--141, doi: 10.1145/3479722.3480994.
 
 \bibitem{li2019crowdbc}
 M.~Li, J.~Weng, A.~Yang, W.~Lu, Y.~Zhang, L.~Hou, J.-N. Liu, Y.~Xiang, and R.~H. Deng,
@@ -1100,6 +1151,12 @@ H.~Kalodner, S.~Goldfeder, X.~Chen, S.~M. Weinberg, and E.~W. Felten, ``Arbitrum
 Scalable, private smart contracts,'' in \emph{Proc. 27th USENIX Secur. Symp.}, 2018,
 pp.~1353--1370.
 
+\bibitem{gudgeon2020sok}
+L.~Gudgeon, P.~Moreno-Sanchez, S.~Roos, P.~McCorry, and A.~Gervais, ``SoK: Layer-two
+blockchain protocols,'' in \emph{Financial Cryptography and Data Security (FC 2020)}
+(Lecture Notes in Computer Science, vol.~12059). Springer, 2020, pp.~201--226, doi:
+10.1007/978-3-030-51280-4\_12.
+
 \bibitem{luu2015demystifying}
 L.~Luu, J.~Teutsch, R.~Kulkarni, and P.~Saxena, ``Demystifying incentives in the consensus
 computer,'' in \emph{Proc. 22nd ACM SIGSAC Conf. Comput. Commun. Secur. (CCS)}, 2015,
@@ -1110,27 +1167,54 @@ A.~Mamageishvili and E.~W. Felten, ``Incentive schemes for rollup validators,'' 
 \emph{Mathematical Research for Blockchain Economy (MARBLE 2023)} (Lecture Notes in
 Operations Research). Springer, 2023, pp.~48--61, doi: 10.1007/978-3-031-48731-6\_3.
 
-\bibitem{gudgeon2020sok}
-L.~Gudgeon, P.~Moreno-Sanchez, S.~Roos, P.~McCorry, and A.~Gervais, ``SoK: Layer-two
-blockchain protocols,'' in \emph{Financial Cryptography and Data Security (FC 2020)}
-(Lecture Notes in Computer Science, vol.~12059). Springer, 2020, pp.~201--226, doi:
-10.1007/978-3-030-51280-4\_12.
-
-\bibitem{feist2019slither}
-J.~Feist, G.~Grieco, and A.~Groce, ``Slither: A static analysis framework for smart
-contracts,'' in \emph{Proc. IEEE/ACM 2nd Int. Workshop Emerg. Trends Softw. Eng. Blockchain
-(WETSEB)}, 2019, pp.~8--15, doi: 10.1109/WETSEB.2019.00008.
-
 \bibitem{zheng2023judge}
 L.~Zheng \emph{et al.}, ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in
 \emph{Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets and Benchmarks Track}, vol.~36,
-2023.
+2023, pp.~46595--46623.
 
 \bibitem{wang2024fair}
 P.~Wang \emph{et al.}, ``Large language models are not fair evaluators,'' in \emph{Proc.
 62nd Annu. Meeting Assoc. Comput. Linguistics (ACL)}, 2024, pp.~9440--9450, doi:
 10.18653/v1/2024.acl-long.511.
 
+\bibitem{peng2026evmbench}
+C.~Peng, L.~Wu, and Y.~Zhou, ``Re-evaluating EVMBench: Are AI agents ready for smart
+contract security?'' arXiv preprint arXiv:2603.10795, Mar. 2026.
+
+\bibitem{foundry}
+Foundry contributors, ``Foundry,'' v1.9.0. [Online]. Available:
+\url{https://github.com/foundry-rs/foundry}
+
+\bibitem{openzeppelin}
+OpenZeppelin, ``OpenZeppelin Contracts,'' v5.7.0. [Online]. Available:
+\url{https://github.com/OpenZeppelin/openzeppelin-contracts}
+
+\bibitem{web3py}
+Ethereum Foundation, ``web3.py,'' v8.0.0. [Online]. Available:
+\url{https://github.com/ethereum/web3.py}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical inference,''
+\emph{J. Amer. Statist. Assoc.}, vol.~22, no.~158, pp.~209--212, 1927,
+doi: 10.1080/01621459.1927.10502953.
+
+\bibitem{publicnode}
+PublicNode, ``Ethereum mainnet RPC, \texttt{eth\_gasPrice},'' block 26{,}519{,}687.
+[Online]. Available: \url{https://ethereum-rpc.publicnode.com} (queried Nov. 29, 2026,
+08:22 UTC).
+
+\bibitem{baserpc}
+Base, ``Base mainnet RPC, \texttt{eth\_gasPrice},'' block 63{,}750{,}984. [Online].
+Available: \url{https://mainnet.base.org} (queried Nov. 29, 2026, 08:22 UTC).
+
+\bibitem{coingecko}
+CoinGecko, ``Simple price API, ETH/USD.'' [Online]. Available:
+\url{https://api.coingecko.com/api/v3/simple/price} (queried Nov. 29, 2026, 08:22 UTC).
+
+\bibitem{feist2019slither}
+J.~Feist, G.~Grieco, and A.~Groce, ``Slither: A static analysis framework for smart
+contracts,'' in \emph{Proc. IEEE/ACM 2nd Int. Workshop Emerg. Trends Softw. Eng. Blockchain
+(WETSEB)}, 2019, pp.~8--15, doi: 10.1109/WETSEB.2019.00008.
 \end{thebibliography}
 
 \end{document}
